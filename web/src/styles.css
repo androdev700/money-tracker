@@ -243,11 +243,6 @@ body {
 }
 
 @layer components {
-  .card {
-    border-radius: var(--radius-card);
-    background: var(--card);
-    border: 1px solid var(--line);
-  }
   /* Category identity: --tile is the category's colour. Opaque, so it works on any surface. */
   .tile,
   .card-tint {

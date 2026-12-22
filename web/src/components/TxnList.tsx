@@ -9,13 +9,11 @@ const signed = (paise: number) => `${paise < 0 ? '−' : ''}${rupees(Math.abs(pa
 export function TxnRow({ t, showDay = false }: { t: Txn; showDay?: boolean }) {
   const { openReceipt } = useStore();
   const uncounted = t.kind === 'excluded' || !!t.duplicate_of;
+  const category = t.kind === 'excluded' ? t.exclude_reason : capitalise(t.category_name) || 'Uncategorised';
   // With an order label ("Lunch", "Groceries") the shop moves to the second line.
-  const sub = [
-    t.label ? (t.order_store ?? t.merchant) : null,
-    t.kind === 'excluded' ? t.exclude_reason : capitalise(t.category_name) || 'Uncategorised',
-    showDay ? dayLabel(t.txn_at.slice(0, 10)) : timeLabel(t.txn_at),
-    t.instrument && t.account_last4 ? `${t.instrument} ••${t.account_last4}` : t.source === 'manual' ? 'Added by you' : t.instrument,
-  ].filter(Boolean);
+  const store = t.label ? (t.order_store ?? t.merchant) : null;
+  const account = t.instrument && t.account_last4 ? `${t.instrument} ••${t.account_last4}` : t.source === 'manual' ? 'Added by you' : t.instrument;
+  const sub = (showDay ? [store ?? category, dayLabel(t.txn_at.slice(0, 10))] : [store, category, timeLabel(t.txn_at), account]).filter(Boolean);
 
   return (
     <button

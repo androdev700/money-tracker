@@ -63,5 +63,5 @@ Plan: `~/.claude/plans/ticklish-finding-turtle.md`
   - Follow-up, not part of this: Activity loads the latest 500 matches, so its count and total stop there; needs a server-side total
 - [x] Receipt view + edit form
 - [x] Review, Settings, category colours
-- [ ] Home and Spending pages, wiring, row-to-receipt transition
+- [x] Home and Spending pages, wiring, row-to-receipt transition
 - [ ] Review against plan, browser pass (320 to 1280, light + dark)
