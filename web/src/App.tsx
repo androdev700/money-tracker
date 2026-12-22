@@ -1,15 +1,16 @@
 import { Nav } from './components/Nav';
 import { ToastHost } from './components/Toast';
 import { TxnSheet } from './components/TxnSheet';
-import { MonthPage } from './pages/Month';
+import { HomePage } from './pages/Home';
 import { ReviewPage } from './pages/Review';
 import { SettingsPage } from './pages/Settings';
+import { SpendingPage } from './pages/Spending';
 import { TransactionsPage } from './pages/Transactions';
 import { useStore } from './lib/store';
 
 const PAGES: Record<string, () => React.JSX.Element> = {
-  '/': MonthPage,
-  '/spending': MonthPage,
+  '/': HomePage,
+  '/spending': SpendingPage,
   '/transactions': TransactionsPage,
   '/review': ReviewPage,
   '/settings': SettingsPage,
@@ -24,7 +25,7 @@ export function App() {
       <div className="md:pl-58">
         <main
           key={path}
-          className="mx-auto max-w-276 animate-page-in px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] has-[.sticky]:pt-0 md:px-8 md:pt-8 md:pb-12"
+          className="mx-auto max-w-276 animate-page-in px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[calc(6.5rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-12"
         >
           <Page />
         </main>
