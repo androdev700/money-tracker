@@ -5,34 +5,31 @@ const TODAY = '2026-10-14';
 const dates = (week: { date: string }[]) => week.map((d) => d.date);
 
 describe('monthWeeks', () => {
-  it('starts weeks on Monday and pads with the neighbouring months', () => {
-    const weeks = monthWeeks('2026-10', TODAY); // 1 Oct 2026 is a Thursday
+  it('ends on today in the current month, so no slot is still to come', () => {
+    const weeks = monthWeeks('2026-10', '2026-10-17');
+    expect(weeks).toHaveLength(3);
+    expect(dates(weeks[2])).toEqual(['2026-10-11', '2026-10-12', '2026-10-13', '2026-10-14', '2026-10-15', '2026-10-16', '2026-10-17']);
+    expect(weeks.flat().some((d) => d.future)).toBe(false);
+  });
+
+  it('pads before the 1st with the previous month', () => {
+    const [week] = monthWeeks('2026-10', '2026-10-02');
+    expect(dates(week)).toEqual(['2026-09-26', '2026-09-27', '2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02']);
+    expect(week.map((d) => d.inMonth)).toEqual([false, false, false, false, false, true, true]);
+  });
+
+  it('ends a past month on its last day', () => {
+    const weeks = monthWeeks('2026-09', TODAY);
     expect(weeks).toHaveLength(5);
-    expect(dates(weeks[0])).toEqual(['2026-09-28', '2026-09-29', '2026-09-30', '2026-10-01', '2026-10-02', '2026-10-03', '2026-10-04']);
-    expect(weeks[0].map((d) => d.inMonth)).toEqual([false, false, false, true, true, true, true]);
-    expect(weeks[4].at(-1)!.date).toBe('2026-11-01');
+    expect(weeks.flat().at(-1)!.date).toBe('2026-09-30');
   });
 
-  it('marks only days after today as future', () => {
-    const days = monthWeeks('2026-10', TODAY).flat();
-    expect(days.find((d) => d.date === TODAY)!.future).toBe(false);
-    expect(days.find((d) => d.future)!.date).toBe('2026-10-15');
-  });
-
-  it('needs no padding when the month fits whole weeks', () => {
-    const weeks = monthWeeks('2027-02', TODAY); // Mon 1 Feb to Sun 28 Feb
-    expect(weeks).toHaveLength(4);
-    expect(weeks.flat().every((d) => d.inMonth)).toBe(true);
-  });
-
-  it('spans six weeks for a long month starting on a Sunday', () => {
-    const weeks = monthWeeks('2026-03', TODAY);
-    expect(weeks).toHaveLength(6);
-    expect(weeks[0].at(-1)!.date).toBe('2026-03-01');
+  it('marks a month still to come as future', () => {
+    expect(monthWeeks('2027-02', TODAY).flat().every((d) => d.inMonth && d.future)).toBe(true);
   });
 
   it('crosses years and leap days', () => {
-    expect(monthWeeks('2027-01', TODAY)[0][0].date).toBe('2026-12-28');
+    expect(monthWeeks('2026-01', TODAY)[0][0].date).toBe('2025-12-28');
     expect(monthWeeks('2028-02', TODAY).flat().filter((d) => d.inMonth)).toHaveLength(29);
   });
 });
