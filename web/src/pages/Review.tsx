@@ -1,7 +1,7 @@
 import { useState } from 'react';
+import { CategoryChips } from '../components/CategoryChips';
 import { OptionRow, Picker } from '../components/Picker';
 import { Tile } from '../components/Tile';
-import { CategoryChips } from '../components/TxnSheet';
 import { Pill } from '../components/TxnList';
 import { api, type Candidate, type EmailRow, type Order, type Txn } from '../lib/api';
 import { capitalise, dayLabel, rupees, timeLabel } from '../lib/format';

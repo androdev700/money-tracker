@@ -17,8 +17,8 @@ export default defineConfig({
         name: 'Money Tracker',
         short_name: 'Money',
         description: 'Monthly spend tracker',
-        theme_color: '#121211',
-        background_color: '#121211',
+        theme_color: '#0b100e',
+        background_color: '#0b100e',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -28,6 +28,7 @@ export default defineConfig({
         ],
       },
       workbox: {
+        globPatterns: ['**/*.{js,css,html,woff2}'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [

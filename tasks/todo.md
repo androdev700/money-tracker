@@ -55,8 +55,8 @@
 
 ## 7. Pastel redesign (reference: money-tracker-ux.mp4)
 Plan: `~/.claude/plans/ticklish-finding-turtle.md`
-- [ ] Foundation: tokens (light + dark), motion helpers, week helpers, stacked-sheet Back fix, extract shared components
-- [ ] Illustrations + category tiles
+- [x] Foundation: tokens (light + dark), motion helpers, week helpers, stacked-sheet Back fix, extract shared components
+- [x] Illustrations + category tiles
 - [ ] Floating tab bar, desktop rail, toast
 - [ ] Week chart, sparkline, category pills
 - [ ] Activity page + pickers

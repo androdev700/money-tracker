@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { MonthPicker } from '../components/MonthPicker';
 import { OptionRow, Picker } from '../components/Picker';
 import { Tile } from '../components/Tile';
 import { TxnList } from '../components/TxnList';
-import type { MonthTotal, Txn } from '../lib/api';
-import { capitalise, currentMonth, monthLabel, rupees, rupeesShort } from '../lib/format';
+import type { Txn } from '../lib/api';
+import { capitalise, monthLabel, rupees } from '../lib/format';
 import { afterSheetCloses } from '../lib/backDismiss';
 import { useApi, useStore } from '../lib/store';
 
@@ -21,8 +22,6 @@ const SOURCES = [
   { value: 'manual', title: 'You', detail: 'Added by hand' },
 ] as const;
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 type Open = 'time' | 'category' | 'type' | 'source' | null;
 
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
@@ -39,53 +38,6 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
         ▼
       </span>
     </button>
-  );
-}
-
-function MonthPicker({ value, onPick }: { value: string; onPick: (month: string) => void }) {
-  const { data: totals } = useApi<MonthTotal[]>('/api/months');
-  const now = currentMonth();
-  const [year, setYear] = useState(Number((value || now).slice(0, 4)));
-  const byMonth = new Map((totals ?? []).map((t) => [t.month, t]));
-  const years = (totals ?? []).map((t) => Number(t.month.slice(0, 4)));
-  const minYear = Math.min(Number(now.slice(0, 4)), ...years);
-
-  return (
-    <div className="flex flex-col gap-4">
-      <OptionRow selected={!value} title="All time" detail="Every month" onClick={() => onPick('')} />
-      <div className="flex items-center justify-between px-1">
-        <button type="button" onClick={() => setYear(year - 1)} disabled={year <= minYear} aria-label="Previous year" className="grid size-10 place-items-center rounded-full bg-sunken text-lg disabled:opacity-30">
-          ‹
-        </button>
-        <span className="text-lg font-semibold">{year}</span>
-        <button type="button" onClick={() => setYear(year + 1)} disabled={`${year + 1}-01` > now} aria-label="Next year" className="grid size-10 place-items-center rounded-full bg-sunken text-lg disabled:opacity-30">
-          ›
-        </button>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        {MONTHS.map((name, i) => {
-          const month = `${year}-${String(i + 1).padStart(2, '0')}`;
-          const total = byMonth.get(month);
-          const future = month > now;
-          const selected = month === value;
-          return (
-            <button
-              key={month}
-              type="button"
-              disabled={future}
-              onClick={() => onPick(month)}
-              aria-pressed={selected}
-              className={`flex flex-col items-center rounded-2xl border py-3 transition-colors disabled:opacity-30 ${
-                selected ? 'border-accent bg-accent text-on-accent' : month === now ? 'border-accent/50 bg-card' : 'border-line bg-card hover:bg-sunken'
-              }`}
-            >
-              <span className="font-semibold">{name}</span>
-              <span className={`text-xs ${selected ? 'opacity-90' : 'text-muted'}`}>{total ? rupeesShort(total.total) : future ? '' : '—'}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
   );
 }
 
@@ -205,7 +157,7 @@ export function TransactionsPage() {
 
       {open === 'time' && (
         <Picker title="Time" onClose={() => setOpen(null)}>
-          <MonthPicker value={month} onPick={(m) => update({ m })} />
+          <MonthPicker allowAll value={month} onPick={(m) => update({ m })} />
         </Picker>
       )}
       {open === 'category' && (

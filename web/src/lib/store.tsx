@@ -16,6 +16,8 @@ interface Store {
   categories: Category[];
   editing: Partial<Txn> | null;
   openEditor: (txn: Partial<Txn> | null) => void;
+  viewing: Txn | null;
+  openReceipt: (txn: Txn | null) => void;
   path: string;
   search: URLSearchParams;
   navigate: (to: string, opts?: { replace?: boolean }) => void;
@@ -27,6 +29,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [version, setVersion] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editing, openEditor] = useState<Partial<Txn> | null>(null);
+  const [viewing, openReceipt] = useState<Txn | null>(null);
   const [loc, setLoc] = useState(() => ({ path: location.pathname, search: location.search }));
 
   const refresh = useCallback(() => setVersion((v) => v + 1), []);
@@ -72,6 +75,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         categories,
         editing,
         openEditor,
+        viewing,
+        openReceipt,
         path: loc.path,
         search: new URLSearchParams(loc.search),
         navigate,

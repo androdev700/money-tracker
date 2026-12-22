@@ -1,42 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, type EmailRow, type Kind, type MerchantSuggestion, type Order, type OrderItem, type Txn, type TxnInput } from '../lib/api';
+import { api, type EmailRow, type Kind, type MerchantSuggestion, type Txn, type TxnInput } from '../lib/api';
 import { amountToPaise, capitalise, groupAmountInput, nowLocal, rupees } from '../lib/format';
 import { useStore } from '../lib/store';
 import { useBackDismiss } from '../lib/backDismiss';
+import { CategoryChips } from './CategoryChips';
+import { OrderItems } from './OrderItems';
 import { useSwipeToClose } from './Picker';
-
-export function CategoryChips({ value, onChange, size = 'md' }: { value: number | null; onChange: (id: number) => void; size?: 'sm' | 'md' }) {
-  const { categories } = useStore();
-  return (
-    <div className="flex flex-wrap gap-2">
-      {categories
-        .filter((c) => !c.archived)
-        .map((c) => {
-          const on = value === c.id;
-          return (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => onChange(c.id)}
-              aria-pressed={on}
-              className={`flex items-center gap-1.5 rounded-full border transition-colors ${size === 'sm' ? 'py-1 pr-3 pl-1 text-xs' : 'py-1 pr-3.5 pl-1 text-sm'} ${
-                on ? 'border-accent bg-accent text-on-accent' : 'border-line bg-card text-ink hover:bg-sunken'
-              }`}
-            >
-              <span
-                className={`tile rounded-full ${size === 'sm' ? 'size-6 text-xs' : 'size-7 text-sm'}`}
-                style={{ '--tile': on ? '#ffffff' : c.color } as React.CSSProperties}
-                aria-hidden
-              >
-                {c.icon}
-              </span>
-              {capitalise(c.name)}
-            </button>
-          );
-        })}
-    </div>
-  );
-}
 
 const field = 'w-full rounded-2xl border border-line bg-card px-4 py-3 text-ink outline-none transition-colors focus:border-accent';
 const label = 'text-xs font-medium tracking-wide text-muted uppercase';
@@ -76,18 +45,7 @@ function Sheet({ txn, close, done }: { txn: Partial<Txn>; close: () => void; don
 
   useEffect(() => {
     if (isNew) amountRef.current?.focus();
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = prev;
-    };
   }, [isNew]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    addEventListener('keydown', onKey);
-    return () => removeEventListener('keydown', onKey);
-  }, [close]);
 
   useEffect(() => {
     if (!isNew) return;
@@ -349,84 +307,5 @@ function Sheet({ txn, close, done }: { txn: Partial<Txn>; close: () => void; don
         </div>
       </form>
     </div>
-  );
-}
-
-/** "What you bought": the order behind this spend. Re-filing an item teaches that product's category. */
-function OrderItems({ txn, onChange, onRemoved }: { txn: Partial<Txn>; onChange: () => void; onRemoved: () => void }) {
-  const { showToast } = useStore();
-  const [order, setOrder] = useState<Order | null>(null);
-  const [editing, setEditing] = useState<number | null>(null);
-  const isNew = !txn.id;
-
-  useEffect(() => {
-    if (isNew) return;
-    api.get<Order | null>(`/api/transactions/${txn.id}/order`).then(setOrder).catch(() => {});
-  }, [txn.id, isNew]);
-
-  if (isNew) return <p className="-mt-2 text-xs text-muted">This spend will be linked to the order you picked in Review.</p>;
-  if (!order) return null;
-
-  async function recategorise(item: OrderItem, categoryId: number) {
-    const res = await api.patch<{ items: OrderItem[] }>(`/api/order-items/${item.id}`, { category_id: categoryId });
-    setOrder((o) => (o ? { ...o, items: res.items } : o));
-    setEditing(null);
-    onChange();
-    showToast(`${item.name.slice(0, 28)} filed — remembered for next time`);
-  }
-
-  async function unlink() {
-    await api.post(`/api/orders/${order!.id}/unlink`);
-    onRemoved();
-    showToast('Order details removed from this spend');
-  }
-
-  return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between">
-        <span className={label}>What you bought</span>
-        <span className="text-xs text-muted">{order.store ?? order.source}</span>
-      </div>
-      <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-card">
-        {order.items.map((item) => (
-          <li key={item.id} className="px-3 py-2.5">
-            <div className="flex items-center gap-3">
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm break-words">
-                  {item.name}
-                  {item.qty > 1 && <span className="text-muted"> ×{item.qty}</span>}
-                </span>
-                {item.price_paise !== null && <span className="block text-xs text-muted">{rupees(item.price_paise * item.qty)}</span>}
-              </span>
-              {order.kind !== 'food' && (
-                <button
-                  type="button"
-                  onClick={() => setEditing(editing === item.id ? null : item.id)}
-                  aria-expanded={editing === item.id}
-                  className="flex shrink-0 items-center gap-1 rounded-full border border-line py-0.5 pr-2.5 pl-0.5 text-xs"
-                >
-                  <span className="tile size-6 rounded-full text-xs" style={{ '--tile': item.category_color } as React.CSSProperties} aria-hidden>
-                    {item.category_icon ?? '❔'}
-                  </span>
-                  {capitalise(item.category_name) || 'Pick'}
-                </button>
-              )}
-            </div>
-            {editing === item.id && (
-              <div className="mt-2">
-                <CategoryChips value={item.category_id} onChange={(id) => recategorise(item, id)} size="sm" />
-              </div>
-            )}
-          </li>
-        ))}
-        <li className="flex justify-between px-3 py-2 text-sm">
-          <span className="text-muted">Order total</span>
-          <span className="font-semibold">{rupees(order.total_paise)}</span>
-        </li>
-      </ul>
-      <button type="button" onClick={unlink} className="self-start text-xs text-ink-2">
-        Not this order? Remove its details
-      </button>
-    </section>
   );
 }

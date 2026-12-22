@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useBackDismiss } from '../lib/backDismiss';
 
 /** Drag a sheet's top area down to dismiss it, like a native bottom sheet. */
@@ -33,17 +33,6 @@ export function useSwipeToClose(close: () => void) {
 export function Picker({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const swipe = useSwipeToClose(onClose);
   useBackDismiss(onClose);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
 
   return (
     <div className="fixed inset-0 z-40" role="dialog" aria-modal aria-label={title}>

@@ -20,5 +20,8 @@
     "server",
     "scripts",
     "tests"
+  ],
+  "exclude": [
+    "tests/web"
   ]
 }
