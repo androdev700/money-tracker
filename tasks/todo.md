@@ -52,3 +52,15 @@
 - [x] Match orders ↔ spends; label (meal / Groceries / item) + category; unmatched → Review
 - [x] UI: label on rows, "What you bought" in sheet, Review section, link/add
 - [ ] Tune against the real orders-report from the mini
+
+## 7. Pastel redesign (reference: money-tracker-ux.mp4)
+Plan: `~/.claude/plans/ticklish-finding-turtle.md`
+- [ ] Foundation: tokens (light + dark), motion helpers, week helpers, stacked-sheet Back fix, extract shared components
+- [ ] Illustrations + category tiles
+- [ ] Floating tab bar, desktop rail, toast
+- [ ] Week chart, sparkline, category pills
+- [ ] Activity page + pickers
+- [ ] Receipt view + edit form
+- [ ] Review, Settings, category colours
+- [ ] Home and Spending pages, wiring, row-to-receipt transition
+- [ ] Review against plan, browser pass (320 to 1280, light + dark)
