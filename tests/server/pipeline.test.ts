@@ -232,6 +232,7 @@ describe('undo and suggestions', () => {
     const app = await buildApp(db);
     const { id } = (await app.inject({ method: 'POST', url: '/api/transactions', payload: { txn_at: '2026-10-10T10:00', amount_paise: 5000, merchant: 'Chai stall' } })).json();
     await app.inject({ method: 'DELETE', url: `/api/transactions/${id}` });
+    expect((await app.inject(`/api/transactions/${id}`)).statusCode).toBe(404);
     const res = await app.inject({ method: 'POST', url: `/api/transactions/${id}/restore`, payload: {} });
     expect(res.statusCode).toBe(200);
     expect((await app.inject('/api/summary?month=2026-10')).json().total).toBe(5000);

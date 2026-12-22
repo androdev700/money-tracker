@@ -1,82 +1,77 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api, type Order, type OrderItem, type Txn } from '../lib/api';
 import { capitalise, rupees } from '../lib/format';
-import { useStore } from '../lib/store';
+import { useApi, useStore } from '../lib/store';
 import { CategoryChips } from './CategoryChips';
+import { Tile } from './Tile';
 
 /** "What you bought": the order behind this spend. Re-filing an item teaches that product's category. */
-export function OrderItems({ txn, onChange, onRemoved }: { txn: Partial<Txn>; onChange: () => void; onRemoved: () => void }) {
+export function OrderItems({ txn, onChange }: { txn: Txn; onChange: () => void }) {
   const { showToast } = useStore();
-  const [order, setOrder] = useState<Order | null>(null);
+  const { data: order } = useApi<Order | null>(`/api/transactions/${txn.id}/order`);
   const [editing, setEditing] = useState<number | null>(null);
-  const isNew = !txn.id;
 
-  useEffect(() => {
-    if (isNew) return;
-    api.get<Order | null>(`/api/transactions/${txn.id}/order`).then(setOrder).catch(() => {});
-  }, [txn.id, isNew]);
-
-  if (isNew) return <p className="-mt-2 text-xs text-muted">This spend will be linked to the order you picked in Review.</p>;
   if (!order) return null;
 
-  async function recategorise(item: OrderItem, categoryId: number) {
-    const res = await api.patch<{ items: OrderItem[] }>(`/api/order-items/${item.id}`, { category_id: categoryId });
-    setOrder((o) => (o ? { ...o, items: res.items } : o));
-    setEditing(null);
-    onChange();
-    showToast(`${item.name.slice(0, 28)} filed — remembered for next time`);
+  async function change(request: Promise<unknown>, message: string) {
+    try {
+      await request;
+      setEditing(null);
+      onChange();
+      showToast(message);
+    } catch (e) {
+      showToast((e as Error).message);
+    }
   }
-
-  async function unlink() {
-    await api.post(`/api/orders/${order!.id}/unlink`);
-    onRemoved();
-    showToast('Order details removed from this spend');
-  }
+  const recategorise = (item: OrderItem, categoryId: number) =>
+    change(api.patch(`/api/order-items/${item.id}`, { category_id: categoryId }), `${item.name.slice(0, 28)} filed — remembered for next time`);
+  const unlink = () => change(api.post(`/api/orders/${order.id}/unlink`), 'Order details removed from this spend');
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between">
-        <span className="text-xs font-medium tracking-wide text-muted uppercase">What you bought</span>
-        <span className="text-xs text-muted">{order.store ?? order.source}</span>
+    <section className="flex flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="shrink-0 text-heading">What you bought</h3>
+        <span className="min-w-0 truncate text-detail text-muted">{order.store ?? order.source}</span>
       </div>
-      <ul className="flex flex-col divide-y divide-line rounded-2xl border border-line bg-card">
-        {order.items.map((item) => (
-          <li key={item.id} className="px-3 py-2.5">
-            <div className="flex items-center gap-3">
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm break-words">
-                  {item.name}
-                  {item.qty > 1 && <span className="text-muted"> ×{item.qty}</span>}
-                </span>
-                {item.price_paise !== null && <span className="block text-xs text-muted">{rupees(item.price_paise * item.qty)}</span>}
-              </span>
-              {order.kind !== 'food' && (
-                <button
-                  type="button"
-                  onClick={() => setEditing(editing === item.id ? null : item.id)}
-                  aria-expanded={editing === item.id}
-                  className="flex shrink-0 items-center gap-1 rounded-full border border-line py-0.5 pr-2.5 pl-0.5 text-xs"
-                >
-                  <span className="tile size-6 rounded-full text-xs" style={{ '--tile': item.category_color } as React.CSSProperties} aria-hidden>
-                    {item.category_icon ?? '❔'}
+      <div className="rounded-card-sm bg-sunken px-4 py-1">
+        <ul className="divide-y divide-line">
+          {order.items.map((item) => (
+            <li key={item.id} className="py-3">
+              <div className="flex min-h-11 items-center gap-3">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-detail font-semibold break-words">
+                    {item.name}
+                    {item.qty > 1 && <span className="font-normal text-muted"> ×{item.qty}</span>}
                   </span>
-                  {capitalise(item.category_name) || 'Pick'}
-                </button>
-              )}
-            </div>
-            {editing === item.id && (
-              <div className="mt-2">
-                <CategoryChips value={item.category_id} onChange={(id) => recategorise(item, id)} size="sm" />
+                  {item.price_paise !== null && <span className="block text-detail text-muted">{rupees(item.price_paise * item.qty)}</span>}
+                </span>
+                {order.kind !== 'food' && (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(editing === item.id ? null : item.id)}
+                    aria-expanded={editing === item.id}
+                    aria-label={`Category of ${item.name}: ${capitalise(item.category_name) || 'none'}`}
+                    className="press flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-bg py-1.5 pr-3.5 pl-1.5 text-detail font-semibold"
+                  >
+                    <Tile icon={item.category_icon} color={item.category_color} size="sm" />
+                    {capitalise(item.category_name) || 'Pick'}
+                  </button>
+                )}
               </div>
-            )}
-          </li>
-        ))}
-        <li className="flex justify-between px-3 py-2 text-sm">
-          <span className="text-muted">Order total</span>
-          <span className="font-semibold">{rupees(order.total_paise)}</span>
-        </li>
-      </ul>
-      <button type="button" onClick={unlink} className="self-start text-xs text-ink-2">
+              {editing === item.id && (
+                <div className="mt-3 animate-rise-in">
+                  <CategoryChips value={item.category_id} onChange={(id) => recategorise(item, id)} size="sm" />
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="flex justify-between gap-4 border-t border-line py-3.5 text-detail">
+          <span className="text-ink-2">Order total</span>
+          <span className="font-bold">{rupees(order.total_paise)}</span>
+        </p>
+      </div>
+      <button type="button" onClick={unlink} className="-my-1 min-h-11 self-start text-detail text-ink-2 underline decoration-line decoration-2 underline-offset-4">
         Not this order? Remove its details
       </button>
     </section>

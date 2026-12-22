@@ -213,6 +213,16 @@
 @keyframes rise-in {
   from { opacity: 0; transform: translateY(8px); }
 }
+/* A tapped row growing into the receipt card. */
+::view-transition-group(txn-card), ::view-transition-group(txn-art), ::view-transition-group(txn-name), ::view-transition-group(txn-amount) {
+  animation-duration: 380ms;
+  animation-timing-function: var(--ease-out);
+}
+::view-transition-old(*), ::view-transition-new(*) { animation-duration: 120ms; }
+::view-transition-new(root) { animation-duration: 260ms; }
+::view-transition-group(txn-card) { overflow: clip; border-radius: var(--radius-card) var(--radius-card) 0 0; }
+::view-transition-old(txn-card), ::view-transition-new(txn-card) { height: 100%; object-fit: none; object-position: top; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }

@@ -156,7 +156,7 @@ export function transactionRoutes(app: FastifyInstance, db: DB) {
   });
 
   app.get<{ Params: { id: string } }>('/api/transactions/:id', async (req, reply) => {
-    const row = db.prepare(`${TXN_SELECT} WHERE t.id = ?`).get(Number(req.params.id));
+    const row = db.prepare(`${TXN_SELECT} WHERE t.id = ? AND t.deleted_at IS NULL`).get(Number(req.params.id));
     return row ?? reply.code(404).send({ error: 'not found' });
   });
 

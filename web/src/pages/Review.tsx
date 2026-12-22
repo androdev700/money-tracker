@@ -113,7 +113,7 @@ function OrderCard({ o }: { o: Order }) {
 }
 
 function ReviewCard({ t }: { t: Txn }) {
-  const { refresh, openEditor, categories, showToast } = useStore();
+  const { refresh, openReceipt, categories, showToast } = useStore();
   const [busy, setBusy] = useState(false);
   const [choosing, setChoosing] = useState(!t.category_id);
   const learnable = t.merchant_key !== 'unknown';
@@ -135,7 +135,7 @@ function ReviewCard({ t }: { t: Txn }) {
 
   return (
     <li className={`${cardClass} transition-opacity ${busy ? 'pointer-events-none opacity-50' : ''}`}>
-      <button onClick={() => openEditor(t)} className="block w-full rounded-2xl text-left outline-offset-4 outline-ink focus-visible:outline-2">
+      <button onClick={() => openReceipt(t)} className="block w-full rounded-2xl text-left outline-offset-4 outline-ink focus-visible:outline-2">
         <CardHead
           tile={<Tile icon={t.category_icon} color={t.category_color} />}
           title={t.merchant}
