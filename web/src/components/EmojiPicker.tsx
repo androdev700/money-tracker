@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { artId } from '../lib/art';
 import { Picker } from './Picker';
+import { Illustration, Tile } from './Tile';
 
 // Icons that suit spending categories, with the words people search for them by.
 const EMOJIS: [string, string][] = [
@@ -31,59 +33,70 @@ const EMOJI_RE = /\p{Extended_Pictographic}/u;
 const FILLER = new Set(['with', 'and', 'of', 'the', 'a', 'for', 'face']);
 const words = (q: string) => q.toLowerCase().replace(/[:_-]+/g, ' ').trim().split(/\s+/).filter((w) => w && !FILLER.has(w));
 
-/** A tappable icon box that opens a searchable icon grid; typing or pasting any emoji works too. */
-export function EmojiField({ value, onChange, label }: { value: string; onChange: (emoji: string) => void; label: string }) {
+/** The icon as it will look on a category; tapping it opens a searchable grid. Typing or pasting any emoji works too. */
+export function EmojiField({ value, color, onChange, label }: { value: string; color?: string; onChange: (emoji: string) => void; label: string }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const typed = [...q.trim()].filter((ch) => EMOJI_RE.test(ch)).length ? q.trim() : null;
   const terms = words(q);
   const matches = typed ? [] : EMOJIS.filter(([, keys]) => terms.every((t) => keys.split(' ').some((k) => k.startsWith(t))));
+  const groups = [
+    { title: 'Drawings', icons: matches.filter(([emoji]) => artId(emoji)) },
+    { title: 'Emoji', icons: matches.filter(([emoji]) => !artId(emoji)) },
+  ].filter((g) => g.icons.length);
 
-  const pick = (emoji: string) => {
-    onChange(emoji);
+  const close = () => {
     setOpen(false);
     setQ('');
+  };
+  const pick = (emoji: string) => {
+    onChange(emoji);
+    close();
   };
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={label}
-        className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-bg text-xl hover:bg-sunken"
-      >
-        {value || <span className="text-muted">🙂</span>}
+      <button type="button" onClick={() => setOpen(true)} aria-label={label} aria-haspopup="dialog" className="press shrink-0 rounded-2xl outline-offset-2 outline-ink focus-visible:outline-2">
+        <Tile icon={value} color={color} />
       </button>
       {open && (
-        <Picker title="Pick an icon" onClose={() => setOpen(false)}>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search (house, family, fuel…) or type an emoji"
-            autoFocus
-            className="mb-3 w-full rounded-2xl border border-line bg-card px-4 py-3 outline-none focus:border-accent"
-          />
-          {typed && (
-            <button type="button" onClick={() => pick(typed)} className="mb-3 flex w-full items-center gap-3 rounded-2xl bg-accent/10 px-4 py-3 text-left">
-              <span className="text-2xl">{typed}</span>
-              <span className="font-semibold text-accent">Use this</span>
-            </button>
-          )}
-          {!typed && matches.length === 0 && <p className="py-6 text-center text-sm text-muted">No icon for “{q}”. Type or paste an emoji instead.</p>}
-          <div className="grid grid-cols-6 gap-1 sm:grid-cols-8">
-            {matches.map(([emoji, keys]) => (
-              <button
-                key={emoji}
-                type="button"
-                onClick={() => pick(emoji)}
-                title={keys}
-                aria-label={keys.split(' ')[0]}
-                aria-pressed={emoji === value}
-                className={`grid aspect-square place-items-center rounded-xl text-2xl transition-colors hover:bg-sunken ${emoji === value ? 'bg-accent/15 ring-2 ring-accent' : ''}`}
-              >
-                {emoji}
+        <Picker title="Pick an icon" onClose={close}>
+          <div className="min-h-[60dvh]">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search, or type an emoji"
+              aria-label="Search icons, or type an emoji"
+              autoFocus
+              className="mb-4 h-12 w-full rounded-full bg-sunken px-5 text-body outline-ink placeholder:text-muted focus:outline-2"
+            />
+            {typed && (
+              <button type="button" onClick={() => pick(typed)} className="press mb-3 flex w-full items-center gap-4 rounded-card-sm bg-sunken p-3 text-left outline-ink focus-visible:outline-2">
+                <Tile icon={typed} color={color} size="lg" />
+                <span className="font-semibold">Use this icon</span>
               </button>
+            )}
+            {!typed && matches.length === 0 && <p className="py-6 text-center text-detail text-muted">No icon for “{q}”. Type or paste an emoji instead.</p>}
+            {groups.map((g) => (
+              <section key={g.title} className="mb-4">
+                <h3 className="mb-1.5 text-overline text-muted">{g.title}</h3>
+                <div className="grid grid-cols-6 gap-1 sm:grid-cols-7">
+                  {g.icons.map(([emoji, keys]) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={() => pick(emoji)}
+                      title={keys}
+                      aria-label={keys.split(' ')[0]}
+                      aria-pressed={emoji === value}
+                      style={{ '--tile': color } as React.CSSProperties}
+                      className={`press grid aspect-square place-items-center rounded-2xl outline-ink focus-visible:outline-2 ${emoji === value ? 'tile ring-2 ring-accent' : 'hover:bg-sunken'}`}
+                    >
+                      <Illustration icon={emoji} className={g.title === 'Drawings' ? 'size-10' : 'size-8'} />
+                    </button>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         </Picker>
