@@ -7,6 +7,16 @@ import { OptionRow, Picker } from './Picker';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+function YearButton({ label, path, disabled, onClick }: { label: string; path: string; disabled: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} className="press grid size-11 place-items-center rounded-full bg-sunken disabled:opacity-40">
+      <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d={path} />
+      </svg>
+    </button>
+  );
+}
+
 export function MonthPicker({ value, onPick, allowAll = false }: { value: string; onPick: (month: string) => void; allowAll?: boolean }) {
   const { data: totals } = useApi<MonthTotal[]>('/api/months');
   const now = currentMonth();
@@ -17,15 +27,17 @@ export function MonthPicker({ value, onPick, allowAll = false }: { value: string
 
   return (
     <div className="flex flex-col gap-4">
-      {allowAll && <OptionRow selected={!value} title="All time" detail="Every month" onClick={() => onPick('')} />}
-      <div className="flex items-center justify-between px-1">
-        <button type="button" onClick={() => setYear(year - 1)} disabled={year <= minYear} aria-label="Previous year" className="grid size-10 place-items-center rounded-full bg-sunken text-lg disabled:opacity-30">
-          ‹
-        </button>
-        <span className="text-lg font-semibold">{year}</span>
-        <button type="button" onClick={() => setYear(year + 1)} disabled={`${year + 1}-01` > now} aria-label="Next year" className="grid size-10 place-items-center rounded-full bg-sunken text-lg disabled:opacity-30">
-          ›
-        </button>
+      {allowAll && (
+        <div className="rounded-input bg-sunken">
+          <OptionRow selected={!value} title="All time" detail="Every month" onClick={() => onPick('')} />
+        </div>
+      )}
+      <div className="flex items-center justify-between">
+        <YearButton label="Previous year" path="m14.5 6-6 6 6 6" disabled={year <= minYear} onClick={() => setYear(year - 1)} />
+        <span className="text-heading" aria-live="polite">
+          {year}
+        </span>
+        <YearButton label="Next year" path="m9.5 6 6 6-6 6" disabled={`${year + 1}-01` > now} onClick={() => setYear(year + 1)} />
       </div>
       <div className="grid grid-cols-3 gap-2">
         {MONTHS.map((name, i) => {
@@ -40,12 +52,16 @@ export function MonthPicker({ value, onPick, allowAll = false }: { value: string
               disabled={future}
               onClick={() => onPick(month)}
               aria-pressed={selected}
-              className={`flex flex-col items-center rounded-2xl border py-3 transition-colors disabled:opacity-30 ${
-                selected ? 'border-accent bg-accent text-on-accent' : month === now ? 'border-accent/50 bg-card' : 'border-line bg-card hover:bg-sunken'
+              aria-current={month === now ? 'date' : undefined}
+              className={`press flex h-16 min-w-0 flex-col items-center justify-center rounded-input ${
+                selected ? 'bg-accent text-on-accent' : future ? 'text-muted opacity-60' : 'bg-sunken'
               }`}
             >
-              <span className="font-semibold">{name}</span>
-              <span className={`text-xs ${selected ? 'opacity-90' : 'text-muted'}`}>{total ? rupeesShort(total.total) : future ? '' : '—'}</span>
+              <span className="flex items-center gap-1.5 text-body font-semibold">
+                {name}
+                {month === now && <span className={`size-1.5 rounded-full ${selected ? 'bg-on-accent' : 'bg-good'}`} aria-hidden />}
+              </span>
+              {!future && <span className={`text-detail ${selected ? '' : 'text-muted'}`}>{total ? rupeesShort(total.total) : '—'}</span>}
             </button>
           );
         })}
@@ -63,9 +79,12 @@ export function MonthPill({ month, onPick, className = 'bg-sunken' }: { month: s
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className={`press flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${className}`}
+        className={`press flex min-h-11 shrink-0 items-center gap-2 rounded-full pr-3.5 pl-4.5 text-detail font-semibold whitespace-nowrap ${className}`}
       >
-        {monthLabel(month)}
+        <span className="max-[359px]:hidden">{monthLabel(month)}</span>
+        <span className="min-[360px]:hidden">
+          {MONTHS[Number(month.slice(5)) - 1]} {month.slice(0, 4)}
+        </span>
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="m6 9 6 6 6-6" />
         </svg>

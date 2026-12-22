@@ -1,7 +1,7 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MonthPicker } from '../components/MonthPicker';
 import { OptionRow, Picker } from '../components/Picker';
-import { Tile } from '../components/Tile';
+import { Illustration, Tile } from '../components/Tile';
 import { TxnList } from '../components/TxnList';
 import type { Txn } from '../lib/api';
 import { capitalise, monthLabel, rupees } from '../lib/format';
@@ -24,26 +24,66 @@ const SOURCES = [
 
 type Open = 'time' | 'category' | 'type' | 'source' | null;
 
+function Icon({ d, className = 'size-5' }: { d: string; className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d={d} />
+    </svg>
+  );
+}
+
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm transition-colors ${
-        active ? 'border-accent bg-accent/10 font-semibold text-accent' : 'border-line bg-card text-ink'
-      }`}
+      aria-haspopup="dialog"
+      className={`press flex min-h-11 max-w-full items-center gap-2 rounded-full pr-3 pl-4 text-detail font-semibold ${active ? 'bg-accent-soft text-on-accent-soft' : 'bg-sunken'}`}
     >
       {children}
-      <span className="text-[10px] opacity-60" aria-hidden>
-        ▼
-      </span>
+      <Icon d="m6 9 6 6 6-6" className="size-4 opacity-70" />
     </button>
   );
 }
 
+function Message({ icon, title, detail, action, onAction }: { icon: string | null; title: string; detail: string; action: string; onAction: () => void }) {
+  return (
+    <div className="flex flex-col items-center px-4 pt-3 pb-10 text-center">
+      <div key={icon} className="animate-pop-in">
+        <Illustration icon={icon} className="size-28" />
+      </div>
+      <h2 className="mt-4 text-heading">{title}</h2>
+      <p className="mt-1 max-w-72 text-detail text-muted">{detail}</p>
+      <button type="button" onClick={onAction} className="press mt-6 min-h-12 rounded-full bg-accent px-7 text-body font-semibold text-on-accent">
+        {action}
+      </button>
+    </div>
+  );
+}
+
+function LoadingRows() {
+  return (
+    <div className="flex flex-col gap-6 pt-2" aria-hidden>
+      {[60, 45, 70, 50, 65].map((width) => (
+        <div key={width} className="flex items-center gap-3">
+          <div className="skeleton size-11 shrink-0" />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="skeleton h-4" style={{ width: `${width}%` }} />
+            <div className="skeleton h-3 w-2/5" />
+          </div>
+          <div className="skeleton h-4 w-14" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function TransactionsPage() {
-  const { search, categories, navigate } = useStore();
-  const [q, setQ] = useState(search.get('q') ?? '');
+  const { search, categories, navigate, refresh, openEditor } = useStore();
+  const urlQ = search.get('q') ?? '';
+  const [q, setQ] = useState(urlQ);
+  const sentQ = useRef(urlQ);
+  const searchBox = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<Open>(null);
   const month = search.get('m') ?? '';
   const kind = search.get('kind') ?? 'counted';
@@ -52,10 +92,11 @@ export function TransactionsPage() {
 
   const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(search);
-    for (const [key, value] of Object.entries(changes)) {
+    for (const [key, value] of Object.entries({ q, ...changes })) {
       if (value) next.set(key, value);
       else next.delete(key);
     }
+    sentQ.current = next.get('q') ?? '';
     const to = `/transactions${next.size ? `?${next}` : ''}`;
     if (open) {
       afterSheetCloses(() => navigate(to, { replace: true }));
@@ -65,18 +106,32 @@ export function TransactionsPage() {
     }
   };
 
+  const clearAll = () => {
+    setQ('');
+    update({ m: '', c: '', kind: '', s: '', q: '' });
+  };
+
   useEffect(() => {
-    const t = setTimeout(() => q !== (search.get('q') ?? '') && update({ q }), 300);
+    // A URL change while a picker is open would land on the picker's own history entry.
+    if (open || q === urlQ) return;
+    const t = setTimeout(() => update({}), 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, open, search.toString()]);
+
+  // Follow the URL when something other than this box changed it, such as tapping Activity again.
+  useEffect(() => {
+    if (urlQ === sentQ.current) return;
+    sentQ.current = urlQ;
+    setQ(urlQ);
+  }, [urlQ]);
 
   const params = new URLSearchParams({ kind });
   if (month) params.set('month', month);
   if (cat) params.set('category', cat);
   if (source) params.set('source', source);
-  if (search.get('q')) params.set('q', search.get('q')!);
-  const { data: txns } = useApi<Txn[]>(`/api/transactions?${params}`);
+  if (urlQ) params.set('q', urlQ);
+  const { data: txns, error } = useApi<Txn[]>(`/api/transactions?${params}`);
 
   const category = categories.find((c) => String(c.id) === cat);
   const kindInfo = KINDS.find((k) => k.value === kind) ?? KINDS[0];
@@ -86,33 +141,46 @@ export function TransactionsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold tracking-tight">Transactions</h1>
+      <h1 className="text-title">Activity</h1>
 
       <div className="relative">
-        <svg viewBox="0 0 24 24" className="pointer-events-none absolute top-1/2 left-4 size-4.5 -translate-y-1/2 text-muted" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
+        <span className="pointer-events-none absolute top-1/2 left-4.5 -translate-y-1/2 text-muted">
+          <Icon d="M18 11a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm2 9-4-4" />
+        </span>
         <input
+          ref={searchBox}
           type="search"
+          enterKeyHint="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          aria-label="Search merchant or note"
           placeholder="Search merchant or note"
-          className="w-full rounded-2xl border border-line bg-card py-3 pr-4 pl-10 outline-none focus:border-accent [&::-webkit-search-cancel-button]:hidden"
+          className="h-13 w-full rounded-full bg-sunken pr-13 pl-12 text-body outline-none placeholder:text-muted focus:ring-2 focus:ring-accent focus:ring-inset [&::-webkit-search-cancel-button]:hidden"
         />
         {q && (
-          <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="absolute top-1/2 right-3 grid size-7 -translate-y-1/2 place-items-center rounded-full bg-sunken text-xs text-ink-2">
-            ✕
+          <button
+            type="button"
+            onClick={() => {
+              setQ('');
+              searchBox.current?.focus();
+            }}
+            aria-label="Clear search"
+            className="press absolute top-1 right-1 grid size-11 place-items-center rounded-full text-ink-2"
+          >
+            <Icon d="m7 7 10 10M17 7 7 17" />
           </button>
         )}
       </div>
 
       <div className="flex flex-wrap gap-2">
         <Chip active={Boolean(month)} onClick={() => setOpen('time')}>
-          🗓 {month ? monthLabel(month) : 'All time'}
+          <Icon d="M8 3v4m8-4v4M4 10h16M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" className="-ml-0.5 size-4.5" />
+          {month ? monthLabel(month) : 'All time'}
         </Chip>
         <Chip active={Boolean(cat)} onClick={() => setOpen('category')}>
-          {cat === 'none' ? '❔ Uncategorised' : category ? `${category.icon} ${capitalise(category.name)}` : 'All categories'}
+          {(cat === 'none' || category) && <Illustration icon={category?.icon ?? null} className="-ml-1.5 size-7 shrink-0" />}
+          <span className="truncate">{cat === 'none' ? 'Uncategorised' : category ? capitalise(category.name) : 'All categories'}</span>
         </Chip>
         <Chip active={kind !== 'counted'} onClick={() => setOpen('type')}>
           {kindInfo.title}
@@ -122,36 +190,33 @@ export function TransactionsPage() {
         </Chip>
       </div>
 
-      <div className="flex min-h-8 items-center justify-between gap-3 px-1">
-        <p className="text-sm text-ink-2">
-          {txns ? (
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <p className="min-w-0 text-detail text-ink-2" role="status">
+          {txns && (
             <>
               {txns.length} transaction{txns.length === 1 ? '' : 's'}
-              {kind === 'counted' || kind === 'refund' ? <span className="font-semibold text-ink"> · {rupees(total)}</span> : ''}
+              {txns.length > 0 && (kind === 'counted' || kind === 'refund') && <span className="font-semibold text-ink"> · {total < 0 && '−'}{rupees(Math.abs(total))}</span>}
             </>
-          ) : (
-            ' '
           )}
         </p>
-        {anyActive && (
-          <button
-            type="button"
-            onClick={() => {
-              setQ('');
-              update({ m: '', c: '', kind: '', s: '', q: '' });
-            }}
-            className="shrink-0 rounded-full bg-sunken px-3 py-1.5 text-sm font-semibold text-accent"
-          >
-            Clear all ✕
+        {anyActive && txns?.length !== 0 && (
+          <button type="button" onClick={clearAll} className="press -mr-3 min-h-11 shrink-0 rounded-full px-3 text-detail font-semibold text-good">
+            Clear all
           </button>
         )}
       </div>
-      <section className="card p-2">
-        {txns && (
-          <TxnList
-            txns={txns}
-            empty={anyActive ? 'Nothing matches these filters.' : 'No transactions yet.'}
-          />
+
+      <section aria-label="Transactions">
+        {txns?.length ? (
+          <TxnList txns={txns} />
+        ) : txns && anyActive ? (
+          <Message icon={category?.icon ?? null} title="Nothing matches" detail="Try another word, or clear the filters to see every spend." action="Clear all" onAction={clearAll} />
+        ) : txns ? (
+          <Message icon="🛍" title="No transactions yet" detail="Spends read from your emails show up here. You can add one by hand too." action="Add a spend" onAction={() => openEditor({})} />
+        ) : error ? (
+          <Message icon={null} title="Couldn’t load this" detail="Check your connection and try again." action="Try again" onAction={refresh} />
+        ) : (
+          <LoadingRows />
         )}
       </section>
 
@@ -163,7 +228,16 @@ export function TransactionsPage() {
       {open === 'category' && (
         <Picker title="Category" onClose={() => setOpen(null)}>
           <div className="flex flex-col gap-1">
-            <OptionRow selected={!cat} title="All categories" onClick={() => update({ c: '' })} />
+            <OptionRow
+              selected={!cat}
+              title="All categories"
+              leading={
+                <span className={`grid size-11 shrink-0 place-items-center rounded-2xl ${cat ? 'bg-sunken' : 'bg-veil'}`}>
+                  <Icon d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z" />
+                </span>
+              }
+              onClick={() => update({ c: '' })}
+            />
             {categories
               .filter((c) => !c.archived)
               .map((c) => (
@@ -171,11 +245,11 @@ export function TransactionsPage() {
                   key={c.id}
                   selected={cat === String(c.id)}
                   title={capitalise(c.name)}
-                  leading={<Tile icon={c.icon} color={c.color} size="sm" />}
+                  leading={<Tile icon={c.icon} color={c.color} />}
                   onClick={() => update({ c: String(c.id) })}
                 />
               ))}
-            <OptionRow selected={cat === 'none'} title="Uncategorised" leading={<Tile icon="❔" color={null} size="sm" />} onClick={() => update({ c: 'none' })} />
+            <OptionRow selected={cat === 'none'} title="Uncategorised" leading={<Tile icon={null} color={null} />} onClick={() => update({ c: 'none' })} />
           </div>
         </Picker>
       )}
