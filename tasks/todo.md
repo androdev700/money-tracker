@@ -64,4 +64,8 @@ Plan: `~/.claude/plans/ticklish-finding-turtle.md`
 - [x] Receipt view + edit form
 - [x] Review, Settings, category colours
 - [x] Home and Spending pages, wiring, row-to-receipt transition
-- [ ] Review against plan, browser pass (320 to 1280, light + dark)
+- [x] Review against plan, browser pass (320 to 1280, light + dark)
+- [ ] Try it on the phone: Back gesture, keyboard, swipes, closing pickers with the X
+
+Review: two passes. Fixed late replies reopening a closed receipt, double-tapped Delete losing Undo, a cached copy overwriting a fresh save,
+and Undo of a category change, now one server request that also restores the "guess" status. No sideways scroll at 320, 375, 768 or 1280.
