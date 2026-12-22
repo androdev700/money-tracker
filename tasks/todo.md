@@ -57,7 +57,7 @@
 Plan: `~/.claude/plans/ticklish-finding-turtle.md`
 - [x] Foundation: tokens (light + dark), motion helpers, week helpers, stacked-sheet Back fix, extract shared components
 - [x] Illustrations + category tiles
-- [ ] Floating tab bar, desktop rail, toast
+- [x] Floating tab bar, desktop rail, toast
 - [ ] Week chart, sparkline, category pills
 - [ ] Activity page + pickers
 - [ ] Receipt view + edit form
