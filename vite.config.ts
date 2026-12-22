@@ -33,7 +33,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url, request }) => url.pathname.startsWith('/api/') && request.method === 'GET',
+            // Not single spends: a slow reply would put an older copy into the receipt, and from there into the edit form.
+            urlPattern: ({ url, request }) => url.pathname.startsWith('/api/') && !/^\/api\/transactions\/\d+$/.test(url.pathname) && request.method === 'GET',
             handler: 'NetworkFirst',
             options: { cacheName: 'api', networkTimeoutSeconds: 4 },
           },

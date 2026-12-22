@@ -41,8 +41,8 @@ export function useDeleteTxn() {
   const { openEditor, openReceipt, refresh, showToast } = useStore();
   return async (txn: Partial<Txn>) => {
     await api.del(`/api/transactions/${txn.id}`);
-    openEditor(null);
-    openReceipt(null);
+    openEditor((open) => (open?.id === txn.id ? null : open));
+    openReceipt((open) => (open?.id === txn.id ? null : open));
     refresh();
     showToast(`Deleted ${txn.label ?? txn.merchant}`, {
       label: 'Undo',
@@ -78,8 +78,11 @@ function Sheet({ txn }: { txn: Txn }) {
   const { openEditor, openReceipt, refresh, showToast, categories } = useStore();
   const [slideUp] = useState(!morphing);
   const [picking, setPicking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const close = () => openReceipt(null);
+  // A reply can arrive after this receipt was closed, or another one opened.
+  const replace = (next: Txn | null) => openReceipt((open) => (open?.id === txn.id ? next : open));
   const swipe = useSwipeToClose(close);
   const deleteTxn = useDeleteTxn();
   useBackDismiss(close);
@@ -103,14 +106,14 @@ function Sheet({ txn }: { txn: Txn }) {
       await action();
     } catch (e) {
       const message = (e as Error).message;
-      if (message === 'not found') close();
+      if (message === 'not found') replace(null);
       showToast(message === 'not found' ? 'This spend was deleted' : message);
     }
   }
 
   const patch = (body: TxnInput, message: string) =>
     attempt(async () => {
-      openReceipt(await api.patch<Txn>(`/api/transactions/${txn.id}`, body));
+      replace(await api.patch<Txn>(`/api/transactions/${txn.id}`, body));
       refresh();
       showToast(message);
     });
@@ -119,15 +122,19 @@ function Sheet({ txn }: { txn: Txn }) {
     attempt(async () => {
       setPicking(false);
       if (categoryId === txn.category_id && !txn.needs_review && !learn) return;
-      const { saved, undo } = await recategorise(txn, categoryId, learn);
-      openReceipt(saved);
+      const { saved, undo } = await recategorise(txn.id, categoryId, learn);
+      replace(saved);
       refresh();
       const name = capitalise(categories.find((c) => c.id === categoryId)?.name);
-      showToast(learn ? `${txn.merchant} is now ${name}` : `Filed under ${name}`, {
-        label: 'Undo',
-        run: () => void attempt(async () => (await undo(), refresh())),
-      });
+      const runUndo = () => void undo().then(refresh, (e: Error) => showToast(e.message, { label: 'Try again', run: runUndo }));
+      showToast(learn ? `${txn.merchant} is now ${name}` : `Filed under ${name}`, { label: 'Undo', run: runUndo });
     });
+
+  async function remove() {
+    setDeleting(true);
+    await attempt(() => deleteTxn(txn));
+    setDeleting(false);
+  }
 
   const excluded = txn.kind === 'excluded';
   const tint = (!excluded && txn.category_color) || undefined;
@@ -239,7 +246,7 @@ function Sheet({ txn }: { txn: Txn }) {
               {txn.email_id && <OriginalEmail id={txn.email_id} />}
             </div>
 
-            <button type="button" onClick={() => attempt(() => deleteTxn(txn))} className="mx-auto mt-6 block min-h-11 rounded-full px-5 text-detail font-semibold text-danger">
+            <button type="button" onClick={remove} disabled={deleting} className="mx-auto mt-6 block min-h-11 rounded-full px-5 text-detail font-semibold text-danger disabled:opacity-50">
               Delete spend
             </button>
           </div>

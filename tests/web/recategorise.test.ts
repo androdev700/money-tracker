@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { buildApp } from '../../server/app.ts';
 import { openDb, type DB } from '../../server/db.ts';
-import type { Txn } from '../../web/src/lib/api.ts';
 import { recategorise } from '../../web/src/lib/recategorise.ts';
 
 const FOOD = 1;
@@ -28,17 +27,16 @@ const add = (categoryId: number | null, userEdited = 0) =>
       )
       .run(categoryId, userEdited).lastInsertRowid,
   );
-const get = async (id: number) => (await (await fetch(`/api/transactions/${id}`, { method: 'GET' })).json()) as Txn;
 const categories = () => db.prepare('SELECT category_id AS c, user_edited AS e FROM transactions ORDER BY id').all().map((t) => [t.c, t.e]);
 const rules = () => db.prepare('SELECT merchant_key, category_id FROM merchant_rules').all();
 
 it('changes and restores one spend, leaving the others alone', async () => {
   const id = add(null);
   add(FOOD);
-  const { saved, undo } = await recategorise(await get(id), HOME, false);
+  const { saved, undo } = await recategorise(id, HOME, false);
   expect(saved.category_id).toBe(HOME);
   await undo();
-  expect(categories()).toEqual([[null, 1], [FOOD, 0]]);
+  expect(categories()).toEqual([[null, 0], [FOOD, 0]]);
 });
 
 it('undoing "always use" restores every spend and forgets the rule', async () => {
@@ -47,19 +45,37 @@ it('undoing "always use" restores every spend and forgets the rule', async () =>
   add(GROCERIES);
   add(GROCERIES, 1);
   add(null);
-  const { undo } = await recategorise(await get(id), HOME, true);
+  const { undo } = await recategorise(id, HOME, true);
   expect(categories().map(([c]) => c)).toEqual([HOME, HOME, HOME, GROCERIES, HOME]);
   await undo();
-  expect(categories()).toEqual([[FOOD, 1], [FOOD, 0], [GROCERIES, 1], [GROCERIES, 1], [null, 1]]);
+  expect(categories()).toEqual([[FOOD, 0], [FOOD, 0], [GROCERIES, 0], [GROCERIES, 1], [null, 0]]);
   expect(rules()).toEqual([]);
 });
 
 it('undoing "always use" brings an earlier rule back', async () => {
   const id = add(null);
-  await recategorise(await get(id), FOOD, true);
+  await recategorise(id, FOOD, true);
   add(FOOD);
-  const { undo } = await recategorise(await get(id), HOME, true);
+  const { undo } = await recategorise(id, HOME, true);
   await undo();
   expect(categories().map(([c]) => c)).toEqual([FOOD, FOOD]);
+  expect(rules()).toEqual([{ merchant_key: 'cornershop', category_id: FOOD }]);
+});
+
+it('undoing a change to a guess leaves it a guess, still waiting in Review', async () => {
+  const id = add(FOOD);
+  const read = () => db.prepare('SELECT category_id, categorised_by, needs_review FROM transactions WHERE id = ?').get(id);
+  db.prepare(`UPDATE transactions SET needs_review = 1, categorised_by = 'llm' WHERE id = ?`).run(id);
+  const { undo } = await recategorise(id, HOME, false);
+  expect(read()).toEqual({ category_id: HOME, categorised_by: 'user', needs_review: 0 });
+  await undo();
+  expect(read()).toEqual({ category_id: FOOD, categorised_by: 'llm', needs_review: 1 });
+});
+
+it('undoing without "always use" keeps a rule the merchant already had', async () => {
+  const id = add(null);
+  await recategorise(id, FOOD, true);
+  const { undo } = await recategorise(id, HOME, false);
+  await undo();
   expect(rules()).toEqual([{ merchant_key: 'cornershop', category_id: FOOD }]);
 });

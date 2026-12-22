@@ -11,7 +11,8 @@ export function useSwipeToClose(close: () => void) {
     style: dy ? { transform: `translateY(${dy}px)`, transition: 'none' } : undefined,
     handlers: {
       onPointerDown: (e: ReactPointerEvent) => {
-        if (e.pointerType === 'mouse') return;
+        // Capturing the pointer would send a button's click to this element instead.
+        if (e.pointerType === 'mouse' || (e.target as Element).closest('button')) return;
         start.current = e.clientY;
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
       },

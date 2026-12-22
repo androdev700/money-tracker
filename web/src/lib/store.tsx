@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { api, type Category, type Txn } from './api';
 
 export interface Toast {
@@ -15,9 +15,9 @@ interface Store {
   refresh: () => void;
   categories: Category[];
   editing: Partial<Txn> | null;
-  openEditor: (txn: Partial<Txn> | null) => void;
+  openEditor: Dispatch<SetStateAction<Partial<Txn> | null>>;
   viewing: Txn | null;
-  openReceipt: (txn: Txn | null) => void;
+  openReceipt: Dispatch<SetStateAction<Txn | null>>;
   path: string;
   search: URLSearchParams;
   navigate: (to: string, opts?: { replace?: boolean }) => void;

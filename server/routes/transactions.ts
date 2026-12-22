@@ -53,6 +53,40 @@ const txnBodySchema = {
   },
 };
 
+interface CategoryUndo {
+  merchant_key: string;
+  rule: { category_id: number; display_name: string | null } | null;
+  rows: { id: number; category_id: number | null; categorised_by: string | null; needs_review: number; user_edited: number }[];
+}
+
+const nullable = (type: string) => ({ type: [type, 'null'] });
+const categoryUndoSchema = {
+  type: 'object',
+  required: ['merchant_key', 'rule', 'rows'],
+  properties: {
+    merchant_key: { type: 'string' },
+    rule: {
+      type: ['object', 'null'],
+      required: ['category_id', 'display_name'],
+      properties: { category_id: { type: 'integer' }, display_name: nullable('string') },
+    },
+    rows: {
+      type: 'array',
+      items: {
+        type: 'object',
+        required: ['id', 'category_id', 'categorised_by', 'needs_review', 'user_edited'],
+        properties: {
+          id: { type: 'integer' },
+          category_id: nullable('integer'),
+          categorised_by: nullable('string'),
+          needs_review: { type: 'integer' },
+          user_edited: { type: 'integer' },
+        },
+      },
+    },
+  },
+};
+
 const withSeconds = (s: string) => (s.length === 16 ? `${s}:00` : s);
 
 export function transactionRoutes(app: FastifyInstance, db: DB) {
@@ -237,6 +271,56 @@ export function transactionRoutes(app: FastifyInstance, db: DB) {
       return db.prepare(`${TXN_SELECT} WHERE t.id = ?`).get(id);
     },
   );
+
+  // Files a spend, and with `learn` the rest of that merchant's, and returns what /category/undo needs to put it all back.
+  app.post<{ Params: { id: string }; Body: { category_id: number; learn?: boolean } }>(
+    '/api/transactions/:id/category',
+    { schema: { body: { type: 'object', required: ['category_id'], properties: { category_id: { type: 'integer' }, learn: { type: 'boolean' } } } } },
+    async (req, reply) => {
+      const id = Number(req.params.id);
+      const { category_id, learn = false } = req.body;
+      const current = db.prepare('SELECT merchant_key FROM transactions WHERE id = ? AND deleted_at IS NULL').get(id) as { merchant_key: string } | undefined;
+      if (!current) return reply.code(404).send({ error: 'not found' });
+      const key = current.merchant_key;
+
+      const snapshot = () =>
+        db
+          .prepare(
+            `SELECT id, category_id, categorised_by, needs_review, user_edited FROM transactions
+             WHERE id = ?1 OR (?2 AND substr(merchant_key, 1, length(?3)) = ?3)`,
+          )
+          .all(id, Number(learn), key) as unknown as CategoryUndo['rows'];
+
+      const undo = tx(db, (): CategoryUndo => {
+        const rule = db.prepare('SELECT category_id, display_name FROM merchant_rules WHERE merchant_key = ?').get(key) as CategoryUndo['rule'] | undefined;
+        const before = snapshot();
+        db.prepare(
+          `UPDATE transactions SET category_id = ?, categorised_by = 'user', user_edited = 1, needs_review = 0, updated_at = datetime('now') WHERE id = ?`,
+        ).run(category_id, id);
+        if (learn) applyMerchantRule(db, key, category_id, null);
+        const after = new Map(snapshot().map((r) => [r.id, JSON.stringify(r)]));
+        return { merchant_key: key, rule: rule ?? null, rows: before.filter((r) => JSON.stringify(r) !== after.get(r.id)) };
+      });
+      return { txn: db.prepare(`${TXN_SELECT} WHERE t.id = ?`).get(id), undo };
+    },
+  );
+
+  app.post<{ Body: CategoryUndo }>('/api/transactions/category/undo', { schema: { body: categoryUndoSchema } }, async (req) => {
+    const { merchant_key, rule, rows } = req.body;
+    tx(db, () => {
+      const restore = db.prepare(
+        `UPDATE transactions SET category_id = ?, categorised_by = ?, needs_review = ?, user_edited = ?, updated_at = datetime('now') WHERE id = ?`,
+      );
+      for (const r of rows) restore.run(r.category_id, r.categorised_by, r.needs_review, r.user_edited, r.id);
+      if (rule)
+        db.prepare(
+          `INSERT INTO merchant_rules (merchant_key, category_id, display_name) VALUES (?1, ?2, ?3)
+           ON CONFLICT(merchant_key) DO UPDATE SET category_id = ?2, display_name = ?3`,
+        ).run(merchant_key, rule.category_id, rule.display_name);
+      else db.prepare('DELETE FROM merchant_rules WHERE merchant_key = ?').run(merchant_key);
+    });
+    return { ok: true };
+  });
 
   app.post<{ Params: { id: string } }>('/api/transactions/:id/restore', async (req, reply) => {
     const res = db.prepare('UPDATE transactions SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL').run(Number(req.params.id));

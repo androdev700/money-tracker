@@ -23,7 +23,9 @@ function migrate(db: DB) {
   }
 }
 
+/** Runs `fn` in a transaction, joining the current one if there is one. */
 export function tx<T>(db: DB, fn: () => T): T {
+  if (db.isTransaction) return fn();
   db.exec('BEGIN');
   try {
     const out = fn();

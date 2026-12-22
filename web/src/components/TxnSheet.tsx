@@ -108,7 +108,7 @@ function Form({ txn }: { txn: Partial<Txn> }) {
       if (isNew) await api.post('/api/transactions', { ...body, email_id: txn.email_id ?? undefined, order_id: txn.order_id ?? undefined });
       else {
         const saved = await api.patch<Txn>(`/api/transactions/${txn.id}`, { ...body, apply_to_merchant: learn });
-        if (viewing) openReceipt(saved);
+        openReceipt((open) => (open?.id === saved.id ? saved : open));
       }
       close();
       refresh();
