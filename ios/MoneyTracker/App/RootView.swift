@@ -15,11 +15,16 @@ struct RootView: View {
             if app.serverURL == nil {
                 ConnectView()
             } else {
-                tabs
+                VStack(spacing: 0) {
+                    OfflineBanner()
+                    tabs
+                }
             }
         }
+        .foregroundStyle(.ink)
+        .tint(.accent)
         .sheet(item: $app.editor) { draft in
-            NavigationStack { EditorView(draft: draft) }
+            NavigationStack { EditorView(draft: draft) }.foregroundStyle(.ink).tint(.accent)
         }
         .onChange(of: scenePhase, initial: true) {
             if scenePhase == .active { app.refresh() }
@@ -61,9 +66,6 @@ struct RootView: View {
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .onChange(of: addTaps) { app.edit() }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if !app.isReachable { OfflineBanner() }
-        }
         .overlay(alignment: .bottom) {
             ToastHost().padding(.bottom, 64)
         }

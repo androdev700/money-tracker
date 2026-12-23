@@ -6,5 +6,6 @@ struct SpendingView: View {
     var body: some View {
         ScrollView {}
             .navigationTitle("Spending")
+            .toolbarTitleDisplayMode(.inlineLarge)
     }
 }

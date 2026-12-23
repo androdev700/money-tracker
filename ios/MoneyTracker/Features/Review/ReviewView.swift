@@ -6,5 +6,6 @@ struct ReviewView: View {
     var body: some View {
         ScrollView {}
             .navigationTitle("Review")
+            .toolbarTitleDisplayMode(.inlineLarge)
     }
 }

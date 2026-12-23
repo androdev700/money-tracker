@@ -6,5 +6,6 @@ struct ActivityView: View {
     var body: some View {
         ScrollView {}
             .navigationTitle("Activity")
+            .toolbarTitleDisplayMode(.inlineLarge)
     }
 }

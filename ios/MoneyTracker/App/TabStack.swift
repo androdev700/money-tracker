@@ -11,7 +11,7 @@ struct TabStack<Root: View>: View {
         NavigationStack(path: Binding { app.paths[tab] ?? [] } set: { app.paths[tab] = $0 }) {
             root.navigationDestination(for: Screen.self) { screen in
                 switch screen {
-                case .receipt(let id): ReceiptView(id: id).navigationTransition(.zoom(sourceID: id, in: receipts))
+                case .receipt(let id): ReceiptView(id: id).navigationTransition(.zoom(sourceID: ReceiptRow(id: id, list: app.receiptList), in: receipts))
                 case .settings: SettingsView()
                 }
             }
@@ -20,16 +20,24 @@ struct TabStack<Root: View>: View {
     }
 }
 
-private extension EnvironmentValues {
-    @Entry var receiptNamespace: Namespace.ID?
+extension EnvironmentValues {
+    /// Names a list of spends. Needed where one screen can show the same spend twice, so its receipt zooms out of the row that was tapped.
+    @Entry var receiptList = ""
+    @Entry fileprivate var receiptNamespace: Namespace.ID?
+}
+
+private struct ReceiptRow: Hashable {
+    let id: Int
+    let list: String
 }
 
 private struct ReceiptSource: ViewModifier {
     let id: Int
     @Environment(\.receiptNamespace) private var namespace
+    @Environment(\.receiptList) private var list
 
     func body(content: Content) -> some View {
-        if let namespace { content.matchedTransitionSource(id: id, in: namespace) } else { content }
+        if let namespace { content.matchedTransitionSource(id: ReceiptRow(id: id, list: list), in: namespace) } else { content }
     }
 }
 

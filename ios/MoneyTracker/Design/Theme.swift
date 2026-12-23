@@ -24,7 +24,7 @@ extension Color {
     }
 }
 
-enum Radius {
+nonisolated enum Radius {
     static let card: CGFloat = 28
     static let smallCard: CGFloat = 24
     static let input: CGFloat = 18
@@ -34,7 +34,7 @@ enum Radius {
     static let tileShare: CGFloat = 0.36
 }
 
-enum Spacing {
+nonisolated enum Spacing {
     /// Between lines of one thing.
     static let tight: CGFloat = 4
     static let small: CGFloat = 8

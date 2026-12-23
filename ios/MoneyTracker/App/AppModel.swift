@@ -20,6 +20,8 @@ final class AppModel {
     var spendingCategory: CategoryFilter?
     /// YYYY-MM-DD, or nil for the day the chart picks itself.
     var spendingDay: String?
+    /// The list whose row opened the latest receipt.
+    private(set) var receiptList = ""
     private var pickedMonth: String?
 
     @ObservationIgnored let now: () -> Date
@@ -136,13 +138,14 @@ final class AppModel {
     // MARK: Navigation
 
     /// Pushes a spend's receipt on the current tab, showing `txn` while the latest version loads.
-    func openReceipt(_ txn: Txn) {
+    func openReceipt(_ txn: Txn, from list: String = "") {
         spends.show(txn)
-        openReceipt(id: txn.id)
+        openReceipt(id: txn.id, from: list)
     }
 
-    func openReceipt(id: Int) {
+    func openReceipt(id: Int, from list: String = "") {
         guard paths[tab]?.last != .receipt(id) else { return }
+        receiptList = list
         paths[tab, default: []].append(.receipt(id))
     }
 

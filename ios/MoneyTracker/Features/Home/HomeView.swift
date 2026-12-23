@@ -6,5 +6,6 @@ struct HomeView: View {
     var body: some View {
         ScrollView {}
             .navigationTitle("Home")
+            .toolbarTitleDisplayMode(.inlineLarge)
     }
 }
