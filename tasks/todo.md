@@ -81,5 +81,5 @@ and Undo of a category change, now one server request that also restores the "gu
 - [x] Home, Spending, Activity, Review, Settings, Receipt, Editor
 - [x] Tabs, links, offline banner, motion, haptics, accessibility
 - [x] UI test, screenshots in light and dark, large text, small iPhone
-- [ ] Review against the plan, then show it before pushing
+- [x] Review against the plan, then show it before pushing
 - [ ] On the iPhone: signing, Tailscale, haptics, smoothness

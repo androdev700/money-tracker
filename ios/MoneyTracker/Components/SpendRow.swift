@@ -64,7 +64,7 @@ struct SpendRow: View {
 
     /// As many details as fit, so none is cut to "UPI ••1…". VoiceOver reads all of them.
     private var detailLine: some View {
-        let shown = (1...details.count).reversed().map { details.prefix($0).joined(separator: " · ") }
+        let shown = (1...max(1, details.count)).reversed().map { details.prefix($0).joined(separator: " · ") }
         return ViewThatFits(in: textSize.isAccessibilitySize ? [] : .horizontal) {
             ForEach(shown, id: \.self) { Text($0) }
         }

@@ -7,10 +7,13 @@ final class Relay: @unchecked Sendable {
     private let queue = DispatchQueue(label: "relay")
     private var listener: NWListener?
     private var connections: [NWConnection] = []
+    /// Requests with any of these in them are cut off instead.
+    private let refused: [String]
     /// Any free one at first, and the same one from then on.
     private var port = NWEndpoint.Port.any
 
-    init(to url: URL) {
+    init(to url: URL, refusing refused: [String] = []) {
+        self.refused = refused
         server = .hostPort(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: UInt16(url.port!))!)
     }
 
@@ -49,6 +52,11 @@ final class Relay: @unchecked Sendable {
 
     private func pass(from: NWConnection, to: NWConnection) {
         from.receive(minimumIncompleteLength: 1, maximumLength: 65536) { [self] data, _, isComplete, error in
+            if let data, refused.contains(where: String(decoding: data, as: UTF8.self).contains) {
+                from.cancel()
+                to.cancel()
+                return
+            }
             if let data { to.send(content: data, completion: .contentProcessed { _ in }) }
             if isComplete || error != nil {
                 from.cancel()

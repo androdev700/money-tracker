@@ -16,10 +16,12 @@ nonisolated extension [Txn] {
 nonisolated struct DayGroup: Identifiable, Equatable, Sendable {
     let day: String
     var txns: [Txn]
+    /// Whether the list goes on after these, maybe on the same day.
+    var isCutShort = false
 
     var id: String { day }
-    /// Nil when nothing that day counts, so the heading shows no total. Format it with `Money.signedExact`.
-    var total: Int? { txns.contains(where: \.isCounted) ? txns.netTotal : nil }
+    /// Nil when nothing that day counts, or some of it is missing, so the heading shows no total. Format it with `Money.signedExact`.
+    var total: Int? { !isCutShort && txns.contains(where: \.isCounted) ? txns.netTotal : nil }
 
     /// Days in the order they first appear.
     static func groups(_ txns: [Txn]) -> [DayGroup] {

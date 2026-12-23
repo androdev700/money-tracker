@@ -20,7 +20,8 @@ struct RootView: View {
             } else {
                 VStack(spacing: 0) {
                     OfflineBanner()
-                    tabs
+                    // The screens keep what they loaded, and none of it is true of another server.
+                    tabs.id(app.serverURL)
                 }
             }
         }

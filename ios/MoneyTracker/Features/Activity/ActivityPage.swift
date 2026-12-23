@@ -1,20 +1,28 @@
 /// What Activity shows. Until the filter asked for has loaded this is the last one that did, so its count and total always belong to its rows.
 nonisolated struct ActivityPage: Equatable, Sendable {
+    /// The most the server sends. It stops at 500 unless asked for more.
+    static let limit = 2000
+
     let filter: TxnFilter
     let groups: [DayGroup]
     let count: Int
-    /// Nil when some of the rows aren't in the totals.
+    /// Whether there may be older ones that the server left out.
+    let isFull: Bool
+    /// Nil when some of the rows aren't in the totals, or some that are weren't sent.
     let total: Int?
 
     init(filter: TxnFilter, txns: [Txn]) {
         self.filter = filter
-        groups = DayGroup.groups(txns)
         count = txns.count
-        total = !txns.isEmpty && [.counted, .refund].contains(filter.kind) ? txns.netTotal : nil
+        isFull = count >= Self.limit
+        var groups = DayGroup.groups(txns)
+        if isFull { groups[groups.count - 1].isCutShort = true }
+        self.groups = groups
+        total = !txns.isEmpty && !isFull && [.counted, .refund].contains(filter.kind) ? txns.netTotal : nil
     }
 
-    /// "12 transactions · ₹4,520.50"
-    var title: String { [Labels.plural(count, "transaction"), total.map(Money.signedExact)].compactMap(\.self).joined(separator: " · ") }
+    /// "12 transactions · ₹4,520.50", or "Latest 2000 transactions"
+    var title: String { [(isFull ? "Latest " : "") + Labels.plural(count, "transaction"), total.map(Money.signedExact)].compactMap(\.self).joined(separator: " · ") }
 }
 
 nonisolated extension TxnFilter {

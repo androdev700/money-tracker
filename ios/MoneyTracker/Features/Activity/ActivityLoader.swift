@@ -12,8 +12,6 @@ final class ActivityLoader {
     @ObservationIgnored private var asked: TxnFilter?
 
     static let typingPause = Duration.milliseconds(300)
-    /// The most the server sends. It stops at 500 unless asked for more.
-    private static let limit = 2000
 
     /// Whether the rows on screen belong to other filters.
     func isStale(_ filter: TxnFilter) -> Bool { page.map { $0.filter != filter } ?? false }
@@ -26,7 +24,7 @@ final class ActivityLoader {
             if let asked, !filter.search.isEmpty, filter.search != asked.search { try await Task.sleep(for: Self.typingPause) }
             asked = filter
             var request = filter
-            request.limit = Self.limit
+            request.limit = ActivityPage.limit
             let page = ActivityPage(filter: filter, txns: try await app.request { [request] in try await $0.transactions(request) })
             failed = nil
             guard page != self.page else { return }

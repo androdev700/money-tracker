@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 import Testing
 @testable import MoneyTracker
 
@@ -15,10 +15,28 @@ struct ActivityPageTests {
         #expect(ActivityPage(filter: TxnFilter(), txns: []).title == "0 transactions")
     }
 
+    @Test func hasNoTotalWhenTheServerLeftSomeOut() {
+        let older = LogicSamples.txn(1, at: "2026-10-12T09:00:00")
+        let latest = (2...ActivityPage.limit).map { LogicSamples.txn($0) }
+        let page = ActivityPage(filter: TxnFilter(), txns: latest + [older])
+        #expect(page.title == "Latest 2000 transactions" && page.total == nil)
+        #expect(page.groups.map { $0.total != nil } == [true, false])
+        #expect(ActivityPage(filter: TxnFilter(), txns: latest).total != nil)
+    }
+
     @Test func anyFilterCanBeCleared() {
         #expect(!TxnFilter().isActive)
         let filters = [TxnFilter(month: "2026-10"), TxnFilter(category: .uncategorised), TxnFilter(kind: .all), TxnFilter(source: .manual), TxnFilter(search: "tea")]
         for filter in filters { #expect(filter.isActive) }
+    }
+}
+
+@MainActor
+struct SpendRowTests {
+    @Test func canHaveNothingUnderItsName() {
+        let txn = Txn(id: 1, source: .email, txnAt: "2026-10-13T12:00:00", amountPaise: 100, merchant: "Corner Shop", merchantKey: "cornershop",
+                      categoryId: 1, kind: .spend, needsReview: false, userEdited: false, categoryName: "")
+        #expect(ImageRenderer(content: SpendRow(txn: txn).environment(FakeServer().app())).uiImage != nil)
     }
 }
 
