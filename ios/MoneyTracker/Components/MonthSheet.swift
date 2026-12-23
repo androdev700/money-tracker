@@ -7,11 +7,15 @@ struct MonthPill: View {
     var fill: PillFill? = .sunken
     let onPick: (String) -> Void
     @State private var isPicking = false
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Group {
             if let fill { button.buttonStyle(.pill(fill)) } else { button }
         }
+        // Without this, rounding makes the pill choose the short month although the long one fits.
+        .fixedSize(horizontal: !textSize.isAccessibilitySize, vertical: false)
+        .minimumScaleFactor(0.5)
         .accessibilityLabel("Month: \(Labels.month(month))")
         .sheet(isPresented: $isPicking) {
             MonthSheet(selected: month) { if let month = $0 { onPick(month) } }
