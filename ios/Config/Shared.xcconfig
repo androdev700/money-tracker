@@ -1,0 +1,5 @@
+BUNDLE_ID = com.example.MoneyTracker
+DEVELOPMENT_TEAM =
+
+// Must stay below the defaults: the last assignment wins.
+#include? "Local.xcconfig"
