@@ -76,7 +76,7 @@ and Undo of a category change, now one server request that also restores the "gu
 - [ ] Models, API client, app state, theme colours, launch options
 - [ ] Logic ported with its tests
 - [x] Drawings generated from the web components, app icon
-- [ ] Demo data script
+- [x] Demo data script
 - [ ] Connect screen, shared components
 - [ ] Home, Spending, Activity, Review, Settings, Receipt, Editor
 - [ ] Tabs, links, offline banner, motion, haptics, accessibility
