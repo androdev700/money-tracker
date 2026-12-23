@@ -74,7 +74,7 @@ and Undo of a category change, now one server request that also restores the "gu
 
 - [ ] Simulator runtime, Xcode project, empty app; try the separate Add tab and http://localhost
 - [ ] Models, API client, app state, theme colours, launch options
-- [ ] Logic ported with its tests
+- [x] Logic ported with its tests
 - [x] Drawings generated from the web components, app icon
 - [x] Demo data script
 - [ ] Connect screen, shared components
