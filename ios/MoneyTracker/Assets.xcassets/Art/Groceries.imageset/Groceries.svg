@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none">
+<ellipse cx="61" cy="109" rx="40" ry="5.6000000000000005" fill="#0c1f19" opacity=".14"/>
+<path d="M25 56C25 4 95 4 95 56" stroke="#1c6b45" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="rotate(20 84 40)">
+<path d="M74 22Q74 11 83 11T92 22V66H74Z" fill="#b9692a" transform="translate(1 0.3333333333333333)"/>
+<path d="M74 22Q74 11 83 11T92 22V66H74Z" fill="#b9692a" transform="translate(2 0.6666666666666666)"/>
+<path d="M74 22Q74 11 83 11T92 22V66H74Z" fill="#b9692a" transform="translate(3 1)"/>
+<path d="M74 22Q74 11 83 11T92 22V66H74Z" fill="#f0a04b"/>
+<path d="M79 25 86 21M79 36 86 32M79 47 86 43" stroke="#ffd79a" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M20 58C12 49 18 39 26 39 26 29 38 24 45 31 54 28 60 38 56 45L54 62H22Z" fill="#57b66a"/>
+<path d="M38 62C36 52 37 44 41 36M37 50 29 45M38 53 47 46" stroke="#a5e09a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="65" cy="49" r="16" fill="#c43a35"/>
+<circle cx="63" cy="48" r="15" fill="#f2604f"/>
+<path d="M54 45C55 41 58 39 61 38.5" stroke="#ffab97" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M64 34C64 30 66 27 69 26" stroke="#1c6b45" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 60H98L91 98Q90 104 84 104H32Q26 104 25 98Z" fill="#1c6b45" transform="translate(1 1)"/>
+<path d="M18 60H98L91 98Q90 104 84 104H32Q26 104 25 98Z" fill="#1c6b45" transform="translate(2 2)"/>
+<path d="M18 60H98L91 98Q90 104 84 104H32Q26 104 25 98Z" fill="#1c6b45" transform="translate(3 3)"/>
+<path d="M18 60H98L91 98Q90 104 84 104H32Q26 104 25 98Z" fill="#1c6b45" transform="translate(4 4)"/>
+<path d="M18 60H98L91 98Q90 104 84 104H32Q26 104 25 98Z" fill="#3aa56c"/>
+<path d="M26 74 28.5 90" stroke="#7fd3a0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M39 74 41 92M52 74 52 92M65 74 64 92M80 74 78 92" stroke="#1c6b45" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M17 55H99Q104 55 104 60T99 66H17Q12 66 12 60.5T17 55Z" fill="#17573a" transform="translate(0.5 0.875)"/>
+<path d="M17 55H99Q104 55 104 60T99 66H17Q12 66 12 60.5T17 55Z" fill="#17573a" transform="translate(1 1.75)"/>
+<path d="M17 55H99Q104 55 104 60T99 66H17Q12 66 12 60.5T17 55Z" fill="#17573a" transform="translate(1.5 2.625)"/>
+<path d="M17 55H99Q104 55 104 60T99 66H17Q12 66 12 60.5T17 55Z" fill="#17573a" transform="translate(2 3.5)"/>
+<path d="M17 55H99Q104 55 104 60T99 66H17Q12 66 12 60.5T17 55Z" fill="#fff3dc"/>
+</svg>

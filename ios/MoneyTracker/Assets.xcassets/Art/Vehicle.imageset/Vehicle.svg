@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" fill="none">
+<ellipse cx="60" cy="104" rx="48" ry="6.720000000000001" fill="#0c1f19" opacity=".14"/>
+<g transform="rotate(-5 60 70)">
+<path d="M24 62C27 40 39 27 58 27S90 40 95 62Z" fill="#3b2791" transform="translate(1 0.6666666666666666)"/>
+<path d="M24 62C27 40 39 27 58 27S90 40 95 62Z" fill="#3b2791" transform="translate(2 1.3333333333333333)"/>
+<path d="M24 62C27 40 39 27 58 27S90 40 95 62Z" fill="#3b2791" transform="translate(3 2)"/>
+<path d="M24 62C27 40 39 27 58 27S90 40 95 62Z" fill="#5a3fc0"/>
+<path d="M34 58C36 45 43 37 54 36V58Z" fill="#e3efff"/>
+<path d="M61 36C73 37 81 45 84 58H61Z" fill="#e3efff"/>
+<path d="M41 54 48 43M69 54 74 47" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M8 78C8 64 17 57 32 57H88C104 57 111 65 111 77V84Q111 91 104 91H15Q8 91 8 84Z" fill="#4a31a8" transform="translate(0.5 1)"/>
+<path d="M8 78C8 64 17 57 32 57H88C104 57 111 65 111 77V84Q111 91 104 91H15Q8 91 8 84Z" fill="#4a31a8" transform="translate(1 2)"/>
+<path d="M8 78C8 64 17 57 32 57H88C104 57 111 65 111 77V84Q111 91 104 91H15Q8 91 8 84Z" fill="#4a31a8" transform="translate(1.5 3)"/>
+<path d="M8 78C8 64 17 57 32 57H88C104 57 111 65 111 77V84Q111 91 104 91H15Q8 91 8 84Z" fill="#4a31a8" transform="translate(2 4)"/>
+<path d="M8 78C8 64 17 57 32 57H88C104 57 111 65 111 77V84Q111 91 104 91H15Q8 91 8 84Z" fill="#8b6cf0"/>
+<path d="M8 80H111V84Q111 91 104 91H15Q8 91 8 84Z" fill="#fff3dc"/>
+<path d="M19 67C22 64 27 63 33 63H50" stroke="#bda9ff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M66 70H74" stroke="#fff3dc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="104" cy="71" rx="5" ry="6" fill="#ffd45e"/>
+<path d="M8 76V70Q12 68 14 72T12 78H8Z" fill="#ff6f5b"/>
+<path d="M16 91C16 78 23 72 32 72S48 78 48 91Z" fill="#4a31a8"/>
+<path d="M72 91C72 78 79 72 88 72S104 78 104 91Z" fill="#4a31a8"/>
+<circle cx="32" cy="91" r="13" fill="#2d466c"/>
+<circle cx="31.5" cy="90.5" r="6" fill="#fff3dc"/>
+<circle cx="31.5" cy="90.5" r="2.2" fill="#1d3350"/>
+<circle cx="88" cy="91" r="13" fill="#2d466c"/>
+<circle cx="87.5" cy="90.5" r="6" fill="#fff3dc"/>
+<circle cx="87.5" cy="90.5" r="2.2" fill="#1d3350"/>
+</g>
+</svg>

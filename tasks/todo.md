@@ -69,3 +69,17 @@ Plan: `~/.claude/plans/ticklish-finding-turtle.md`
 
 Review: two passes. Fixed late replies reopening a closed receipt, double-tapped Delete losing Undo, a cached copy overwriting a fresh save,
 and Undo of a category change, now one server request that also restores the "guess" status. No sideways scroll at 320, 375, 768 or 1280.
+
+## 8. Native iPhone app (`ios/`)
+
+- [ ] Simulator runtime, Xcode project, empty app; try the separate Add tab and http://localhost
+- [ ] Models, API client, app state, theme colours, launch options
+- [ ] Logic ported with its tests
+- [x] Drawings generated from the web components, app icon
+- [ ] Demo data script
+- [ ] Connect screen, shared components
+- [ ] Home, Spending, Activity, Review, Settings, Receipt, Editor
+- [ ] Tabs, links, offline banner, motion, haptics, accessibility
+- [ ] UI test, screenshots in light and dark, large text, small iPhone
+- [ ] Review against the plan, then show it before pushing
+- [ ] On the iPhone: signing, Tailscale, haptics, smoothness
