@@ -12,6 +12,7 @@ final class AppModel {
     private(set) var status: Status?
     private(set) var toast: Toast?
     @ObservationIgnored private(set) lazy var spends = SpendStore(app: self)
+    @ObservationIgnored private(set) lazy var mail = MailJob(app: self)
 
     var tab = AppTab.home
     var paths: [AppTab: [Screen]] = [:]
@@ -67,6 +68,7 @@ final class AppModel {
         categories = []
         status = nil
         spends = SpendStore(app: self)
+        mail = MailJob(app: self)
         tab = .home
         paths = [:]
         editor = nil

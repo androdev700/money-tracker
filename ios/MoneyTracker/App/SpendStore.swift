@@ -93,7 +93,7 @@ final class SpendStore {
             guard let change else { return }
             let name = change.txn.categoryName?.capitalisedFirst ?? ""
             self.app.showToast(toast ?? (learn ? "\(txn.merchant) is now \(name)" : "Filed under \(name)"), action: .init(label: "Undo") {
-                await self.undo { try await self.write({ try await $0.undoRecategorise(change.undo) }) { _ in } }
+                await self.performUndo { try await $0.undoRecategorise(change.undo) }
             })
         }
     }
@@ -123,6 +123,11 @@ final class SpendStore {
             try await self.write(call) { _ in }
             if let toast { self.app.showToast(toast, action: action) }
         }
+    }
+
+    /// For the Undo of a `perform`. If it fails, the toast offers to try again.
+    func performUndo(_ call: @escaping (APIClient) async throws -> Void) async {
+        await undo { try await self.write(call) { _ in } }
     }
 
     // MARK: Plumbing
