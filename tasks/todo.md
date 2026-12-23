@@ -72,8 +72,8 @@ and Undo of a category change, now one server request that also restores the "gu
 
 ## 8. Native iPhone app (`ios/`)
 
-- [ ] Simulator runtime, Xcode project, empty app; try the separate Add tab and http://localhost
-- [ ] Models, API client, app state, theme colours, launch options
+- [x] Simulator runtime, Xcode project, empty app; try the separate Add tab and http://localhost
+- [x] Models, API client, app state, theme colours, launch options
 - [x] Logic ported with its tests
 - [x] Drawings generated from the web components, app icon
 - [x] Demo data script
