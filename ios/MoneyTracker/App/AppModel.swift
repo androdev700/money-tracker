@@ -20,6 +20,8 @@ final class AppModel {
     var spendingCategory: CategoryFilter?
     /// YYYY-MM-DD, or nil for the day the chart picks itself.
     var spendingDay: String?
+    /// Goes up when another screen opens Spending, even at what it already shows.
+    private(set) var spendingVisits = 0
     /// The list whose row opened the latest receipt.
     private(set) var receiptList = ""
     private var pickedMonth: String?
@@ -71,6 +73,7 @@ final class AppModel {
         activityFilter = TxnFilter()
         month = currentMonth
         spendingCategory = nil
+        spendingDay = nil
         dismissToast()
     }
 
@@ -130,7 +133,10 @@ final class AppModel {
     var month: String {
         get { pickedMonth ?? currentMonth }
         set {
-            if newValue != month { spendingDay = nil }
+            if newValue != month {
+                spendingDay = nil
+                spendingCategory = nil
+            }
             pickedMonth = newValue == currentMonth ? nil : newValue
         }
     }
@@ -170,6 +176,7 @@ final class AppModel {
     func showSpending(_ category: CategoryFilter? = nil, day: String? = nil) {
         spendingCategory = category
         spendingDay = day
+        spendingVisits += 1
         show(.spending)
     }
 

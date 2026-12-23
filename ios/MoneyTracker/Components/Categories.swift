@@ -51,14 +51,16 @@ struct CategoryPills: View {
                 let filter = row.categoryId.map(CategoryFilter.id) ?? .uncategorised
                 let isSelected = filter == selected
                 Button { selected = isSelected ? nil : filter } label: {
-                    HStack(spacing: Spacing.small) {
-                        Circle()
-                            .fill(row.color.flatMap(Color.init(hex:)) ?? .muted)
-                            .frame(width: 8, height: 8)
-                            .padding(2)
-                            .background(.bg, in: .circle)
-                        Text(row.name?.capitalisedFirst ?? "Uncategorised")
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    AdaptiveStack(spacing: Spacing.small, stackedSpacing: 0) {
+                        HStack(spacing: Spacing.small) {
+                            Circle()
+                                .fill(row.color.flatMap(Color.init(hex:)) ?? .muted)
+                                .frame(width: 8, height: 8)
+                                .padding(2)
+                                .background(.bg, in: .circle)
+                            Text(row.name?.capitalisedFirst ?? "Uncategorised")
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                         Text(Money.signed(row.total))
                             .fontWeight(.semibold)
                             .foregroundStyle(isSelected ? .onAccent : row.total < 0 ? .good : .ink)
@@ -68,11 +70,12 @@ struct CategoryPills: View {
                     .textStyle(.detail)
                     .lineLimit(1)
                     .minimumScaleFactor(textSize.isAccessibilitySize ? 0.5 : 1)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, textSize.isAccessibilitySize ? Spacing.card : 14)
+                    .padding(.vertical, textSize.isAccessibilitySize ? Spacing.small : 0)
                     .frame(minHeight: 48)
                     .foregroundStyle(isSelected ? .onAccent : .ink)
-                    .background(isSelected ? .accent : .sunken, in: .capsule)
-                    .contentShape(.capsule)
+                    .background(isSelected ? .accent : .sunken, in: .rect(cornerRadius: 24))
+                    .contentShape(.rect(cornerRadius: 24))
                 }
                 .buttonStyle(.press)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])

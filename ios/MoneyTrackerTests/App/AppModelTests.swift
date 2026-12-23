@@ -57,7 +57,7 @@ struct AppModelTests {
         #expect(app.currentMonth == "2027-01" && app.month == "2027-01")
         app.showSpending(.id(3), day: "2027-01-01")
         app.month = "2026-11"
-        #expect(app.month == "2026-11" && app.spendingDay == nil && app.spendingCategory == .id(3))
+        #expect(app.month == "2026-11" && app.spendingDay == nil && app.spendingCategory == nil)
     }
 
     @Test func linksBetweenTabs() {
