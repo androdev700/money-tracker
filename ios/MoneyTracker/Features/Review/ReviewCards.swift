@@ -3,6 +3,7 @@ import SwiftUI
 struct SpendCard: View {
     let txn: Txn
     let queue: ReviewQueue
+    let focus: AccessibilityFocusState<ReviewFocus?>.Binding
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -15,16 +16,16 @@ struct SpendCard: View {
                 }
             }
             .buttonStyle(.press)
+            .accessibilityFocused(focus, equals: .item(.spend(txn.id)))
             if isChoosing {
-                CategoryChips(selected: txn.categoryId, isOnCard: true) { queue.file(txn, under: $0, in: app) }.transition(.opacity)
+                CategoryChips(selected: txn.categoryId, isOnCard: true) { queue.file(txn, under: $0, in: app) }.transition(.fade)
             } else if let categoryId = txn.categoryId {
-                question(guess: txn.categoryName?.capitalisedFirst ?? "", categoryId).transition(.opacity)
+                question(guess: txn.categoryName?.capitalisedFirst ?? "", categoryId).transition(.fade)
             }
             if !txn.canLearn {
                 Text("We don’t know the shop, so this files only this spend.").textStyle(.detail).foregroundStyle(.muted)
             }
         }
-        .animation(reduceMotion ? .easeOut(duration: 0.2) : .smooth, value: isChoosing)
         .receiptSource(txn.id)
     }
 
@@ -33,7 +34,7 @@ struct SpendCard: View {
             Text("We think this is \(guess). Is that right?").textStyle(.detail).foregroundStyle(.ink2)
             ButtonRow {
                 Button("Yes, \(guess)") { queue.file(txn, under: categoryId, in: app) }.buttonStyle(.pill(fillsWidth: true))
-                Button("Something else") { queue.refuseGuess(txn) }.buttonStyle(.pill(.page, fillsWidth: true))
+                Button("Something else") { withAnimation(reduceMotion ? nil : .smooth) { queue.refuseGuess(txn) } }.buttonStyle(.pill(.page, fillsWidth: true))
             }
         }
     }
@@ -46,6 +47,7 @@ struct SpendCard: View {
 struct OrderCard: View {
     let order: Order
     let queue: ReviewQueue
+    let focus: AccessibilityFocusState<ReviewFocus?>.Binding
     let onLink: () -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var textSize
@@ -60,6 +62,7 @@ struct OrderCard: View {
                 let category = app.category(order.suggested?.categoryId)
                 Tile(icon: category?.icon, color: category?.color)
             }
+            .accessibilityFocused(focus, equals: .item(.order(order.id)))
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 Color.line.frame(height: 1)
                 items
@@ -75,7 +78,7 @@ struct OrderCard: View {
                     .buttonStyle(.text(.ink2))
             }
             .padding(.bottom, -Spacing.small)
-            .animation(.easeOut(duration: 0.2), value: canLink)
+            .animation(.fade, value: canLink)
         }
         .task(id: app.version) { try? await queue.loadCandidates(for: order.id, from: app) }
     }
@@ -101,6 +104,7 @@ struct OrderCard: View {
 struct EmailCard: View {
     let email: EmailSummary
     let queue: ReviewQueue
+    let focus: AccessibilityFocusState<ReviewFocus?>.Binding
     @Environment(AppModel.self) private var app
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -110,6 +114,7 @@ struct EmailCard: View {
                 title: email.subject.isEmpty ? "(no subject)" : email.subject,
                 detail: [Labels.day(String(email.receivedAt.prefix(10)), today: app.today), email.fromAddr]
             ) { EmailTile() }
+            .accessibilityFocused(focus, equals: .item(.email(email.id)))
             VStack(alignment: .leading, spacing: Spacing.medium) {
                 Color.line.frame(height: 1)
                 Text(email.snippet.split(whereSeparator: \.isWhitespace).joined(separator: " "))

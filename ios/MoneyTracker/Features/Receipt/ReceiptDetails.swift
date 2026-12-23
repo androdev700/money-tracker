@@ -39,14 +39,6 @@ nonisolated struct ReceiptLine: Equatable, Sendable {
     ]
 }
 
-nonisolated extension Txn {
-    var isWaitingForReview: Bool { needsReview && isCounted }
-}
-
-private nonisolated extension String {
-    var nonEmpty: String? { isEmpty ? nil : self }
-}
-
 struct ReceiptDetails: View {
     let txn: Txn
     @Environment(\.dynamicTypeSize) private var textSize
@@ -68,7 +60,7 @@ struct ReceiptDetails: View {
                 }
                 .padding(.vertical, 14)
                 .frame(minHeight: 60)
-                .overlay(alignment: .top) { if line != lines.first { Color.line.frame(height: 1) } }
+                .rowLine(line != lines.first)
                 .accessibilityElement(children: .combine)
             }
         }

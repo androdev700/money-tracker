@@ -71,7 +71,7 @@ struct EditorForm: Equatable {
     var newTxn: NewTxn? {
         guard problem == nil, let paise = AmountInput.paise(amount) else { return nil }
         return NewTxn(
-            txnAt: when, amountPaise: paise, merchant: merchant.trimmed, categoryId: categoryId, note: note.trimmed.nilIfEmpty, kind: kind,
+            txnAt: when, amountPaise: paise, merchant: merchant.trimmed, categoryId: categoryId, note: note.trimmed.nonEmpty, kind: kind,
             emailId: draft.emailId, orderId: draft.orderId
         )
     }
@@ -79,14 +79,14 @@ struct EditorForm: Equatable {
     /// Leaves out what is the same, or saving would drop the seconds of the time and the reason a spend isn't counted.
     /// The category always goes along: saving a guessed one confirms it.
     func changes(to txn: Txn) -> TxnChanges {
-        let paise = AmountInput.paise(amount), merchant = merchant.trimmed, note = note.trimmed.nilIfEmpty
+        let paise = AmountInput.paise(amount), merchant = merchant.trimmed, note = note.trimmed.nonEmpty
         return TxnChanges(
             txnAt: when == txn.txnAt.prefix(16) ? nil : when,
             amountPaise: paise == txn.amountPaise ? nil : paise,
             merchant: merchant == txn.merchant ? nil : merchant,
             kind: kind == txn.kind ? nil : kind,
             categoryId: Change(categoryId),
-            note: note == txn.note?.trimmed.nilIfEmpty ? .keep : Change(note),
+            note: note == txn.note?.trimmed.nonEmpty ? .keep : Change(note),
             learn: canLearn && learn
         )
     }
@@ -99,9 +99,4 @@ struct EditorForm: Equatable {
         while cut.unicodeScalars.count > limit { cut.removeLast() }
         return cut
     }
-}
-
-private extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

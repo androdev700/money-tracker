@@ -27,6 +27,6 @@ nonisolated enum Art: String, CaseIterable {
         self = art
     }
 
-    /// Small tiles use the plain drawing; large ones and drawings without a tile have sparkles.
+    /// Tiles use the plain drawing; large drawings without a tile have sparkles.
     func asset(sparkles: Bool = false) -> String { "Art/\(rawValue)\(sparkles ? "Sparkles" : "")" }
 }

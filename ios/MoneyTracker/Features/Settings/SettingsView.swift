@@ -2,14 +2,12 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var ownAccounts: [String]?
     @State private var rules: [Rule]?
     @State private var loadFailed = false
 
     private var hasNothing: Bool { app.status == nil && app.categories.isEmpty && ownAccounts == nil && rules == nil }
-
-    /// Lets the tab bar come back while this screen slides away.
-    private var isOpen: Bool { app.paths.values.contains { $0.contains(.settings) } }
 
     var body: some View {
         ScrollView {
@@ -27,12 +25,13 @@ struct SettingsView: View {
             .padding(.horizontal, Spacing.page)
             .padding(.top, Spacing.small)
             .padding(.bottom, Spacing.section)
+            // Here rather than on the cards, so that the cards below move along.
+            .animation(reduceMotion ? nil : .smooth, value: app.categories)
+            .animation(reduceMotion ? nil : .smooth, value: app.mail.outcome)
         }
         .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        // Scrolling here would shrink it, and it would still be small on Home, which can't always scroll it back.
-        .toolbarVisibility(isOpen ? .hidden : .automatic, for: .tabBar)
         .refreshable { await app.refreshAndWait() }
         .task(id: app.version) {
             do {
@@ -42,7 +41,7 @@ struct SettingsView: View {
                     return try await (ownAccounts: ownAccounts, rules: rules)
                 }
                 ownAccounts = loaded.ownAccounts
-                withAnimation(.smooth) { rules = loaded.rules }
+                withAnimation(reduceMotion ? nil : .smooth) { rules = loaded.rules }
                 loadFailed = false
             } catch is CancellationError {
             } catch {
@@ -99,26 +98,5 @@ struct CardPlaceholder: View {
             }
             .loading()
         }
-    }
-}
-
-/// How the saves of a card went, for their haptics.
-struct SaveOutcomes {
-    fileprivate var saved = 0
-    fileprivate var failed = 0
-
-    mutating func add(_ isSaved: Bool) {
-        if isSaved { saved += 1 } else { failed += 1 }
-    }
-}
-
-extension View {
-    func feedback(for outcomes: SaveOutcomes) -> some View {
-        sensoryFeedback(.success, trigger: outcomes.saved).sensoryFeedback(.error, trigger: outcomes.failed)
-    }
-
-    /// The line above every row of a card but the first.
-    func rowLine(_ isShown: Bool) -> some View {
-        overlay(alignment: .top) { if isShown { Color.line.frame(height: 1) } }
     }
 }

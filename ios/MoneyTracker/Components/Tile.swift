@@ -3,14 +3,13 @@ import SwiftUI
 /// A category's drawing, or its emoji, on a tint of its colour.
 struct Tile: View {
     enum Size {
-        case small, regular, large, extraLarge
+        case small, regular, large
 
         fileprivate var side: CGFloat {
             switch self {
             case .small: 32
             case .regular: 44
             case .large: 64
-            case .extraLarge: 96
             }
         }
 
@@ -19,7 +18,6 @@ struct Tile: View {
             case .small: 28
             case .regular: 38
             case .large: 56
-            case .extraLarge: 80
             }
         }
     }
@@ -45,7 +43,7 @@ struct Tile: View {
     var body: some View {
         Group {
             if let art = Art(icon: icon) {
-                Image(art.asset(sparkles: size == .extraLarge)).resizable().scaledToFit().frame(width: size.art)
+                Image(art.asset()).resizable().scaledToFit().frame(width: size.art)
             } else {
                 Text(icon ?? "").font(.system(size: size.side * 0.62)).fixedSize()
             }

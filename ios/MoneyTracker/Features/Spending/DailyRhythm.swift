@@ -7,7 +7,6 @@ struct DailyRhythm: View {
     let day: String
     let onPick: (String) -> Void
     @Environment(\.dynamicTypeSize) private var textSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .largeTitle) private var amountHeight = 40
 
     private var total: Int { month.summary.byDay.total(on: day) }
@@ -49,7 +48,10 @@ struct DailyRhythm: View {
                 Text(detail.isEmpty ? " " : detail).textStyle(.detail).foregroundStyle(.onTint)
             }
             .padding(.top, Spacing.small)
-            .accessibilityElement(children: .combine)
+            .accessibilityElement()
+            .accessibilityLabel("Selected day")
+            // After a swipe up or down VoiceOver only reads the value.
+            .accessibilityValue([Labels.longDay(day, today: month.today), Money.signed(total), detail].filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityAdjustableAction { direction in
                 switch direction {
                 case .increment: step(by: 1)
@@ -79,8 +81,7 @@ struct DailyRhythm: View {
                 .foregroundStyle(.onTint)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
-                .contentTransition(reduceMotion ? .opacity : .numericText())
-                .animation(.smooth, value: range)
+                .rolls(with: range)
                 .frame(maxWidth: .infinity)
             pageButton("Next week", icon: "chevron.right", to: weekIndex + 1)
         }

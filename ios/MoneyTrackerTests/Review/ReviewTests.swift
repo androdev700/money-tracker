@@ -58,7 +58,7 @@ struct ReviewQueueTests {
         for txn in queue.waiting.spends { queue.file(txn, under: 2, in: app) }
         #expect(queue.waiting.spends.isEmpty && queue.isSaving)
         gate.open()
-        #expect(await eventually { queue.saves == 3 })
+        #expect(await eventually { queue.outcomes.saved == 3 })
         #expect(inbox.server.writes.map(\.route) == (1...3).map { "POST /api/transactions/\($0)/category" })
         #expect(inbox.server.writes.allSatisfy { $0.body == ["category_id": .int(2), "learn": .bool(true)] })
         #expect(!queue.isSaving)
@@ -78,7 +78,7 @@ struct ReviewQueueTests {
         let old = Task { await queue.load(from: app) }
         #expect(await eventually { inbox.server.calls.count { $0.route == Self.lists[0] } == 2 })
         queue.file(queue.waiting.spends[0], under: 2, in: app)
-        #expect(await eventually { queue.saves == 1 })
+        #expect(await eventually { queue.outcomes.saved == 1 })
         slow.open()
         await old.value
         #expect(queue.waiting.spends.map(\.id) == [2])
@@ -96,13 +96,13 @@ struct ReviewQueueTests {
         inbox.status = 503
         queue.file(spends[0], under: 2, in: app)
         #expect(queue.waiting.spends.map(\.id) == [2])
-        #expect(await eventually { queue.failures == 1 })
+        #expect(await eventually { queue.outcomes.failed == 1 })
         #expect(queue.waiting.spends.map(\.id) == [1, 2] && queue.failed == [.spend(1)] && app.toast?.tone == .failure)
 
         inbox.status = 200
         queue.file(spends[0], under: 2, in: app)
         #expect(queue.failed.isEmpty)
-        #expect(await eventually { queue.saves == 1 })
+        #expect(await eventually { queue.outcomes.saved == 1 })
         #expect(app.toast?.message == "Corner Shop → , now and in future" && app.toast?.action?.label == "Undo")
     }
 
@@ -110,7 +110,7 @@ struct ReviewQueueTests {
         let inbox = Inbox(1), (app, queue) = await loaded(inbox)
         inbox.status = 404
         queue.file(queue.waiting.spends[0], under: 2, in: app)
-        #expect(await eventually { queue.failures == 1 })
+        #expect(await eventually { queue.outcomes.failed == 1 })
         #expect(queue.waiting.spends.isEmpty && app.toast?.message == "This spend was deleted")
     }
 
@@ -119,7 +119,7 @@ struct ReviewQueueTests {
         var txn = Sample.model(4, category: nil, needsReview: true)
         txn.merchantKey = "unknown"
         queue.file(txn, under: 2, in: app)
-        #expect(await eventually { queue.saves == 1 })
+        #expect(await eventually { queue.outcomes.saved == 1 })
         #expect(inbox.server.writes.map(\.body) == [["category_id": .int(2), "learn": .bool(false)]])
         #expect(app.toast?.message.hasPrefix("Filed under") == true)
     }
@@ -129,12 +129,12 @@ struct ReviewQueueTests {
         let candidate: Candidate = Sample.decode(#"{"id":3,"txn_at":"2026-12-20T09:00:00","amount_paise":25050,"merchant":"Corner Shop"}"#)
         inbox.orders = []
         queue.link(order, to: candidate, in: app)
-        #expect(await eventually { queue.failures == 1 })
+        #expect(await eventually { queue.outcomes.failed == 1 })
         #expect(inbox.server.writes.isEmpty && app.toast?.message == "This order isn’t waiting any more")
 
         inbox.orders = [Self.order]
         queue.link(order, to: candidate, in: app)
-        #expect(await eventually { queue.saves == 1 })
+        #expect(await eventually { queue.outcomes.saved == 1 })
         #expect(inbox.server.writes == [.init(route: "POST /api/orders/7/link", body: ["txn_id": .int(3)])])
         #expect(app.toast?.message == "Linked to Corner Shop")
     }

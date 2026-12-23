@@ -20,7 +20,7 @@ struct OrderSection: View {
                 VStack(spacing: 0) {
                     ForEach(order.items) { item in
                         OrderItemRow(item: item, isFood: order.kind == .food, isEditing: editing == item.id) {
-                            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .glide) { editing = editing == item.id ? nil : item.id }
+                            withAnimation(reduceMotion ? nil : .glide) { editing = editing == item.id ? nil : item.id }
                         } onPick: { file(item, under: $0) }
                         Color.line.frame(height: 1)
                     }
@@ -60,7 +60,7 @@ struct OrderSection: View {
         save(.item(item.id)) {
             var items: [OrderItem] = []
             guard await app.spends.perform("\(item.name.prefix(28)) filed — remembered for next time", { items = try await $0.refileItem(item.id, to: categoryId) }) else { return false }
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .glide) {
+            withAnimation(reduceMotion ? nil : .glide) {
                 order?.items = items
                 editing = nil
             }
@@ -100,7 +100,7 @@ private struct OrderItemRow: View {
                 if !isFood { category }
             }
             .frame(minHeight: 44)
-            if isEditing { CategoryChips(selected: item.categoryId, isOnCard: true, onPick: onPick).transition(.opacity) }
+            if isEditing { CategoryChips(selected: item.categoryId, isOnCard: true, onPick: onPick).transition(.fade) }
         }
         .padding(.vertical, Spacing.medium)
     }

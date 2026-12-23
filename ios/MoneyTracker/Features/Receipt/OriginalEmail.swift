@@ -16,7 +16,7 @@ struct OriginalEmail: View {
 
     var body: some View {
         VStack(spacing: Spacing.small) {
-            Button { withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .glide) { isOpen.toggle() } } label: {
+            Button { withAnimation(reduceMotion ? nil : .glide) { isOpen.toggle() } } label: {
                 HStack {
                     Text(isOpen ? "Hide original email" : "Show original email")
                         .multilineTextAlignment(.leading)
@@ -39,7 +39,7 @@ struct OriginalEmail: View {
                 .foregroundStyle(.ink2)
                 .textSelection(.enabled)
                 .card(radius: Radius.smallCard)
-                .transition(.opacity)
+                .transition(.fade)
             }
         }
         .task(id: Wanted(isOpen: isOpen, version: app.version)) {
@@ -56,5 +56,5 @@ struct OriginalEmail: View {
 
 nonisolated extension Email {
     /// The start of its text.
-    var excerpt: String { String(bodyText.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1500)) }
+    var excerpt: String { String(bodyText.trimmed.prefix(1500)) }
 }

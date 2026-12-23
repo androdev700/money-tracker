@@ -224,4 +224,6 @@ nonisolated extension KeyedDecodingContainer {
 
 nonisolated extension String {
     var capitalisedFirst: String { prefix(1).uppercased() + dropFirst() }
+    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
+    var nonEmpty: String? { isEmpty ? nil : self }
 }

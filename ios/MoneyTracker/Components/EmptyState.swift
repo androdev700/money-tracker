@@ -40,6 +40,27 @@ struct EmptyState: View {
     }
 }
 
+/// A quiet line where a list has nothing to show.
+struct Note: View {
+    private let text: String
+    private let padding: CGFloat
+
+    init(_ text: String, padding: CGFloat = 40) {
+        self.text = text
+        self.padding = padding
+    }
+
+    var body: some View {
+        Text(text)
+            .textStyle(.detail)
+            // Not muted: some stand on a glass sheet with dark buttons behind it.
+            .foregroundStyle(.ink2)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, padding)
+    }
+}
+
 /// Where data should have been. "Try again" makes every screen load again.
 struct LoadFailed: View {
     var title = "Couldn’t load this"

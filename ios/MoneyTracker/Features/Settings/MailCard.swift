@@ -30,13 +30,12 @@ struct MailCard: View {
                     .textStyle(.detail)
                     .foregroundStyle(outcome.isFailure ? .danger : .ink2)
                     .textSelection(.enabled)
-                    .transition(.opacity)
+                    .transition(.fade)
             }
         }
         .card()
-        .animation(.smooth, value: job.outcome)
         .sensoryFeedback(trigger: job.outcome) { _, outcome in outcome.map { $0.isFailure ? .error : .success } }
-        .onChange(of: job.outcome) { if let text = job.outcome?.text { AccessibilityNotification.Announcement(text).post() } }
+        .onChange(of: job.outcome) { if let outcome = job.outcome { announce(outcome.text) } }
         .onDisappear(perform: job.forgetOutcome)
         // Nothing says when a sync that the server started itself is done.
         .task(id: app.status?.syncing) {

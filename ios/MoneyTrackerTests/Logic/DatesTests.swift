@@ -40,11 +40,6 @@ struct DatesTests {
         #expect(["2026-02", "2028-02", "2100-02", "2026-04", "2026-12"].map(Months.dayCount) == [28, 29, 28, 30, 31])
     }
 
-    @Test(arguments: [("2026-09", "2026-09"), ("2026-10", "2026-10"), ("2026-11", "2026-10"), ("2026-13", "2026-10"), ("2026-9", "2026-10"), (nil, "2026-10")])
-    func validMonth(_ month: String?, _ shown: String) {
-        #expect(Months.valid(month, today: "2026-10-14") == shown)
-    }
-
     @Test func todayAndYesterday() {
         #expect(Labels.day("2026-10-14", today: "2026-10-14") == "Today")
         #expect(Labels.day("2026-10-13", today: "2026-10-14") == "Yesterday")

@@ -145,8 +145,10 @@ final class SpendStore {
     private func undo(_ work: @escaping () async throws -> Void) async {
         do {
             try await work()
+            app.undos.add(true)
         } catch is CancellationError {
         } catch {
+            app.undos.add(false)
             app.showToast(error.localizedDescription, tone: .failure, action: .init(label: "Try again") { await self.undo(work) })
         }
     }

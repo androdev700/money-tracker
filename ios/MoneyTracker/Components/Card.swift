@@ -21,6 +21,13 @@ extension View {
     }
 }
 
+extension View {
+    /// The line above every row of a list but the first.
+    func rowLine(_ isShown: Bool) -> some View {
+        overlay(alignment: .top) { if isShown { Color.line.frame(height: 1) } }
+    }
+}
+
 /// A section's title, with what goes on the right of it: a `.text()` button, a detail or a count.
 struct SectionHeading<Trailing: View>: View {
     let title: String

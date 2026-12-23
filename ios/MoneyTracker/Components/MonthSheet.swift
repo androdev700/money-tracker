@@ -7,6 +7,7 @@ struct MonthPill: View {
     var fill: PillFill? = .sunken
     let onPick: (String) -> Void
     @State private var isPicking = false
+    @State private var picks = 0
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
@@ -18,8 +19,13 @@ struct MonthPill: View {
         .minimumScaleFactor(0.5)
         .accessibilityLabel("Month: \(Labels.month(month))")
         .sheet(isPresented: $isPicking) {
-            MonthSheet(selected: month) { if let month = $0 { onPick(month) } }
+            MonthSheet(selected: month) {
+                guard let picked = $0 else { return }
+                if picked != month { picks += 1 }
+                onPick(picked)
+            }
         }
+        .sensoryFeedback(.selection, trigger: picks)
     }
 
     private var button: some View {
@@ -64,7 +70,7 @@ struct MonthSheet: View {
                 Text(String(year))
                     .textStyle(.heading)
                     .foregroundStyle(.ink)
-                    .contentTransition(.numericText(value: Double(year)))
+                    .rolls(to: Double(year))
                     .frame(maxWidth: .infinity)
                 yearButton("Next year", icon: "chevron.right", to: year + 1, isEnabled: year < Self.year(app.currentMonth))
             }
@@ -96,7 +102,7 @@ struct MonthSheet: View {
     }
 
     private func yearButton(_ label: String, icon: String, to newYear: Int, isEnabled: Bool) -> some View {
-        Button { withAnimation(.smooth) { shownYear = newYear } } label: {
+        Button { shownYear = newYear } label: {
             Image(systemName: icon)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(.ink)

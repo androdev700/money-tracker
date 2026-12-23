@@ -48,25 +48,3 @@ nonisolated enum Weeks {
         return first == last ? Labels.shortDay(first.date) : "\(first.number) – \(Labels.shortDay(last.date))"
     }
 }
-
-/// The week on screen in the chart, and where its arrows lead.
-nonisolated struct WeekPage: Equatable, Sendable {
-    let days: [WeekDay]
-    /// The selected day's place in `days`.
-    let slot: Int
-    let previousDay: String?
-    let nextDay: String?
-
-    /// `day` must be one that `Weeks.resolveDay` returned for this month.
-    init(summary: Summary, day: String, today: String) {
-        let weeks = Weeks.of(summary.month, today: today)
-        let index = weeks.firstIndex { $0.contains { $0.date == day } } ?? 0
-        let days = weeks.indices.contains(index) ? weeks[index] : []
-        let slot = days.firstIndex { $0.date == day } ?? 0
-        let land = { (index: Int) in weeks.indices.contains(index) ? Weeks.day(in: weeks[index], nearest: slot, byDay: summary.byDay) : nil }
-        self.days = days
-        self.slot = slot
-        previousDay = land(index - 1)
-        nextDay = land(index + 1)
-    }
-}

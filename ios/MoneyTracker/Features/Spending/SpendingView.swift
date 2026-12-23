@@ -60,6 +60,8 @@ struct SpendingView: View {
                 }
             }
             .onChange(of: app.spendingVisits) { arrive(scroller) }
+            // The system does this on the other screens, but not on one with a chart that scrolls too.
+            .onChange(of: app.spendingTaps) { withAnimation(reduceMotion ? nil : .smooth) { scroller.scrollTo(Place.top, anchor: .top) } }
         }
         .navigationTitle("Spending")
         .toolbarTitleDisplayMode(.inlineLarge)

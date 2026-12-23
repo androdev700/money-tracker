@@ -6,14 +6,10 @@ struct ReceiptView: View {
     @State private var saving: ReceiptWrite?
     @State private var loadFailed = false
     @State private var isPicking = false
-    @State private var saved = 0
-    @State private var failed = 0
+    @State private var outcomes = SaveOutcomes()
 
     /// Deleting it here closes the receipt, so it stays as it was while it zooms away.
     private var isGone: Bool { app.spends.isDeleted(id) && saving != .delete }
-
-    /// Lets the tab bar come back while the receipt zooms away. By itself it comes back a second after that.
-    private var isOpen: Bool { app.paths.values.contains { $0.contains(.receipt(id)) } }
 
     var body: some View {
         ScrollView {
@@ -34,12 +30,10 @@ struct ReceiptView: View {
         }
         .navigationTitle("Transaction")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarVisibility(isOpen ? .hidden : .automatic, for: .tabBar)
         .toolbar {
             if let txn = app.spends[id], !isGone { toolbar(txn) }
         }
-        .sensoryFeedback(.success, trigger: saved)
-        .sensoryFeedback(.error, trigger: failed)
+        .feedback(for: outcomes)
         .task(id: app.version) {
             do {
                 try await app.spends.load(id)
@@ -104,7 +98,7 @@ struct ReceiptView: View {
         guard saving == nil else { return }
         saving = write
         Task {
-            if await work() { saved += 1 } else { failed += 1 }
+            outcomes.add(await work())
             saving = nil
         }
     }
@@ -115,10 +109,11 @@ struct ReceiptView: View {
         Task {
             do {
                 try await app.spends.delete(txn)
+                outcomes.add(true)
                 app.closeReceipt(id)
             } catch {
                 app.showError(error)
-                failed += 1
+                outcomes.add(false)
                 saving = nil
             }
         }

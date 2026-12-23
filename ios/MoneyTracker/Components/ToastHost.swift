@@ -17,7 +17,8 @@ struct ToastHost: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.horizontal, Spacing.page)
-        .animation(reduceMotion ? .easeOut(duration: 0.2) : .pop, value: app.toast?.id)
+        .animation(.pop.orFade(reduceMotion), value: app.toast?.id)
+        .feedback(for: app.undos)
     }
 }
 

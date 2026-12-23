@@ -7,7 +7,10 @@ enum AppTab: Hashable {
 struct RootView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityVoiceOverEnabled) private var hasVoiceOver
+    @Environment(\.accessibilitySwitchControlEnabled) private var hasSwitchControl
     @State private var addTaps = 0
+    @State private var isKeyboardUp = false
 
     var body: some View {
         @Bindable var app = app
@@ -40,10 +43,15 @@ struct RootView: View {
             if tab == .add {
                 addTaps += 1
             } else {
-                app.tab = tab
+                app.select(tab)
             }
         }
     }
+
+    /// The small bar has no accessibility elements at all. And it only grows back by scrolling up, which a short list can't.
+    private var canMinimize: Bool { !hasVoiceOver && !hasSwitchControl && app.scrollingTabs.contains(app.tab) }
+
+    private var isTabBarShown: Bool { !isKeyboardUp && (app.paths[app.tab] ?? []).isEmpty }
 
     private var tabs: some View {
         TabView(selection: selection) {
@@ -64,10 +72,11 @@ struct RootView: View {
                 Color.clear
             }
         }
-        .tabBarMinimizeBehavior(.onScrollDown)
+        .tabBarMinimizeBehavior(canMinimize ? .onScrollDown : .never)
         .onChange(of: addTaps) { app.edit() }
+        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.bottom > 100 } action: { isKeyboardUp = $0 }
         .overlay(alignment: .bottom) {
-            ToastHost().padding(.bottom, 64)
+            ToastHost().padding(.bottom, isTabBarShown ? 64 : Spacing.small)
         }
     }
 }

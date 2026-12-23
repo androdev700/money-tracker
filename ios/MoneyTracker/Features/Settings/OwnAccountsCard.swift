@@ -34,6 +34,7 @@ struct OwnAccountsCard: View {
     @Binding var accounts: [String]?
     let loadFailed: Bool
     @Environment(AppModel.self) private var app
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var typed = ""
     @State private var problem: String?
     @State private var isSaving = false
@@ -91,7 +92,7 @@ struct OwnAccountsCard: View {
             var saved: [String]?
             let isSaved = await app.spends.perform { saved = try await $0.setOwnAccounts(change(try await $0.ownAccounts())) }
             if isSaved {
-                withAnimation(.smooth) { accounts = saved }
+                withAnimation(reduceMotion ? nil : .smooth) { accounts = saved }
                 done()
             }
             outcomes.add(isSaved)
@@ -140,8 +141,8 @@ struct AddField<Leading: View>: View {
             }
             Button(action: add) {
                 Text("Add")
-                    .opacity(isSaving ? 0 : 1)
-                    .overlay { if isSaving { ProgressView().controlSize(.small) } }
+                    .spinner(isSaving)
+                    .controlSize(.small)
             }
             .buttonStyle(.pill(fillsWidth: textSize.isAccessibilitySize))
             .disabled(isEmpty)
@@ -161,6 +162,6 @@ struct ProblemText: View {
         Text(text)
             .textStyle(.detail)
             .foregroundStyle(.danger)
-            .onAppear { AccessibilityNotification.Announcement(text).post() }
+            .onAppear { announce(text) }
     }
 }

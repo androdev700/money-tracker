@@ -23,7 +23,8 @@ struct ActivityView: View {
                 // At the largest text sizes the chips would cover half the screen if they stayed on it.
                 if textSize.isAccessibilitySize { filters }
                 LazyVStack(alignment: .leading, spacing: 0) { content(filter) }
-                    .animation(reduceMotion ? nil : .smooth, value: loader.changes)
+                    // Another list just replaces this one: while a long one shrinks, a lazy stack stays blank.
+                    .animation(reduceMotion || loader.isOtherList ? nil : .smooth, value: loader.changes)
                     .overlay { Color.bg.opacity(isStale ? 0.5 : 0).allowsHitTesting(false) }
                     .animation(.easeOut(duration: 0.15).delay(isStale ? 0.2 : 0), value: isStale)
             }
@@ -47,7 +48,7 @@ struct ActivityView: View {
         .onChange(of: loader.page?.filter) { old, _ in
             guard old != nil, let page = loader.page else { return }
             position.scrollTo(edge: .top)
-            AccessibilityNotification.Announcement(page.title).post()
+            announce(page.title)
         }
     }
 
@@ -62,7 +63,7 @@ struct ActivityView: View {
             countLine(page)
                 .textStyle(.detail)
                 .foregroundStyle(.ink2)
-                .contentTransition(.numericText())
+                .rolls(with: page.title)
             if page.count > 0 {
                 ForEach(page.groups) { group in
                     DayHeading(group: group).padding(.top, 24)
@@ -76,10 +77,22 @@ struct ActivityView: View {
         }
     }
 
-    private func countLine(_ page: ActivityPage) -> Text {
-        guard let total = page.total else { return Text(page.title) }
-        let amount = Text(Money.signedExact(total)).fontWeight(.semibold).foregroundStyle(.ink)
-        return Text("\(Labels.plural(page.count, "transaction")) · \(amount)")
+    @ViewBuilder private func countLine(_ page: ActivityPage) -> some View {
+        if let total = page.total {
+            let count = Labels.plural(page.count, "transaction")
+            let amount = Text(Money.signedExact(total)).fontWeight(.semibold).foregroundStyle(.ink)
+            ViewThatFits(in: .horizontal) {
+                Text("\(count) · \(amount)")
+                // On its own line, an amount can shrink instead of breaking between two digits.
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(count)
+                    amount.lineLimit(1).minimumScaleFactor(0.5)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } else {
+            Text(page.title)
+        }
     }
 
     @ViewBuilder private func empty(_ filter: TxnFilter) -> some View {

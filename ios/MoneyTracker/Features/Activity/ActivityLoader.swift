@@ -6,6 +6,8 @@ final class ActivityLoader {
     private(set) var page: ActivityPage?
     /// Goes up when `page` changes: comparing two pages for every update of the screen would be slow.
     private(set) var changes = 0
+    /// Whether the last change replaced the rows of other filters.
+    private(set) var isOtherList = false
     private var failed: TxnFilter?
     @ObservationIgnored private var asked: TxnFilter?
 
@@ -28,6 +30,7 @@ final class ActivityLoader {
             let page = ActivityPage(filter: filter, txns: try await app.request { [request] in try await $0.transactions(request) })
             failed = nil
             guard page != self.page else { return }
+            isOtherList = isStale(filter)
             self.page = page
             changes += 1
         } catch is CancellationError {

@@ -11,11 +11,17 @@ final class AppModel {
     private(set) var categories: [Category] = []
     private(set) var status: Status?
     private(set) var toast: Toast?
+    /// How the Undos went.
+    var undos = SaveOutcomes()
     @ObservationIgnored private(set) lazy var spends = SpendStore(app: self)
     @ObservationIgnored private(set) lazy var mail = MailJob(app: self)
 
     var tab = AppTab.home
     var paths: [AppTab: [Screen]] = [:]
+    /// The tabs with more on them than fits the screen.
+    var scrollingTabs: Set<AppTab> = []
+    /// Taps on Spending's tab while it was already showing.
+    private(set) var spendingTaps = 0
     var editor: EditorDraft?
     var activityFilter = TxnFilter()
     var spendingCategory: CategoryFilter?
@@ -162,6 +168,8 @@ final class AppModel {
         for tab in paths.keys { paths[tab]?.removeAll { $0 == .receipt(id) } }
     }
 
+    func isOpen(_ screen: Screen) -> Bool { paths.values.contains { $0.contains(screen) } }
+
     func edit(_ draft: EditorDraft = EditorDraft()) { editor = draft }
 
     /// Closes the editor only if it is still this one.
@@ -182,6 +190,11 @@ final class AppModel {
         show(.spending)
     }
 
+    func select(_ tab: AppTab) {
+        if tab == .spending, self.tab == tab, (paths[tab] ?? []).isEmpty { spendingTaps += 1 }
+        self.tab = tab
+    }
+
     func showReview() { show(.review) }
 
     func showSettings() { show(.home, [.settings]) }
@@ -196,12 +209,18 @@ final class AppModel {
     func showToast(_ message: String, tone: Toast.Tone = .normal, action: Toast.Action? = nil) {
         let toast = Toast(message: message, tone: tone, action: action)
         self.toast = toast
-        AccessibilityNotification.Announcement(message).post()
+        announce(message)
         toastTimer?.cancel()
         toastTimer = Task {
-            try? await Task.sleep(for: .seconds(action != nil || tone == .failure ? 5 : 2.5))
+            try? await Task.sleep(for: Self.time(for: toast))
             if self.toast?.id == toast.id { self.toast = nil }
         }
+    }
+
+    private static func time(for toast: Toast) -> Duration {
+        guard toast.action != nil || toast.tone == .failure else { return .seconds(2.5) }
+        // Reading it out and then finding its button takes longer than seeing it.
+        return .seconds(UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning ? 20 : 5)
     }
 
     /// Says what went wrong, unless it was only cancelled.

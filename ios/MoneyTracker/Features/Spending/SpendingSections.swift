@@ -3,7 +3,6 @@ import SwiftUI
 /// The month's total and how it compares.
 struct MonthlySpending: View {
     let summary: Summary
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let change = MonthChange(summary)
@@ -22,8 +21,7 @@ struct MonthlySpending: View {
                         .textStyle(.detail)
                         .fontWeight(.semibold)
                         .foregroundStyle(.ink2)
-                        .contentTransition(reduceMotion ? .opacity : .numericText())
-                        .animation(.smooth, value: pill)
+                        .rolls(with: pill)
                         .padding(.horizontal, Spacing.page)
                         .padding(.vertical, Spacing.small)
                         .background(.sunken, in: .capsule)
@@ -99,12 +97,7 @@ struct CategorySpends: View {
                     .accessibilityLabel("Clear \(name) filter")
             }
             if txns.isEmpty {
-                Text("Nothing in this category in \(Labels.monthName(month.month)).")
-                    .textStyle(.detail)
-                    .foregroundStyle(.muted)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 40)
+                Note("Nothing in this category in \(Labels.monthName(month.month)).")
             } else {
                 LazyVStack(spacing: 0) { SpendRows(txns: txns, showsDay: true) }
                     .environment(\.receiptList, "category")

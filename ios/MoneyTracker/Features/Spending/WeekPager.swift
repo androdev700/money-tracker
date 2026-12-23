@@ -37,6 +37,8 @@ struct WeekPager: View {
             }
             .scrollTargetLayout()
         }
+        // The new month arrives with a fade, which would also slide the weeks to their new places.
+        .transaction(value: month.month) { if reduceMotion { $0.animation = nil } }
         .scrollTargetBehavior(.paging)
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
@@ -80,7 +82,7 @@ struct WeekPager: View {
                 ZStack(alignment: .leading) {
                     if reduceMotion { capsule.id(slot).transition(.opacity) } else { capsule }
                 }
-                .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.45, bounce: 0.25), value: slot)
+                .animation(.spring(duration: 0.45, bounce: 0.25).orFade(reduceMotion), value: slot)
             }
         }
     }
@@ -162,7 +164,9 @@ private struct DayColumn: View, Equatable {
         .padding(.bottom, Spacing.small)
         .frame(maxWidth: WeekColumns.maxWidth)
         .frame(maxWidth: .infinity)
-        .animation(.easeOut(duration: 0.2), value: isSelected)
+        .animation(.fade, value: isSelected)
+        // The day may change together with the week, and then the fade would slide its circle across.
+        .geometryGroup()
     }
 
     private var capsule: some View {

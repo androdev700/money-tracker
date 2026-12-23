@@ -59,7 +59,7 @@ struct SpendRow: View {
     @ViewBuilder private var pills: some View {
         if txn.kind == .refund { Pill("refund") }
         if txn.duplicateOf != nil { Pill("duplicate") }
-        if txn.needsReview, txn.isCounted { Pill("review", isWarning: true) }
+        if txn.isWaitingForReview { Pill("review", isWarning: true) }
     }
 
     /// As many details as fit, so none is cut to "UPI ••1…". VoiceOver reads all of them.
@@ -105,7 +105,7 @@ struct SpendRows: View {
     var body: some View {
         ForEach(Array(txns.enumerated()), id: \.element.id) { index, txn in
             let row = SpendRow(txn: txn, showsDay: showsDay)
-                .overlay(alignment: .top) { if index > 0 { Color.line.frame(height: 1) } }
+                .rowLine(index > 0)
             if risesIn { row.riseIn(index) } else { row }
         }
     }

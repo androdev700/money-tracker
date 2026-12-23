@@ -15,12 +15,6 @@ nonisolated enum Months {
         return IST.calendar.range(of: .day, in: .month, for: first)!.count
     }
 
-    /// `month` if it is a real one that has started, otherwise the current month.
-    static func valid(_ month: String?, today: String) -> String {
-        guard let month, month.wholeMatch(of: /[0-9]{4}-(0[1-9]|1[0-2])/) != nil, month <= current(today) else { return current(today) }
-        return month
-    }
-
     static func split(_ month: String) -> (year: Int, number: Int)? {
         let parts = month.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 2, 1...12 ~= parts[1] else { return nil }

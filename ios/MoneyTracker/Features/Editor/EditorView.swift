@@ -20,8 +20,7 @@ private struct EditorPage: View {
     @State private var writing: Write?
     @State private var error: String?
     @State private var isConfirmingClose = false
-    @State private var saved = 0
-    @State private var failed = 0
+    @State private var outcomes = SaveOutcomes()
     @FocusState private var focus: EditorForm.Field?
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -41,14 +40,14 @@ private struct EditorPage: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: focus) {
                 // Its suggestions go under it, and only the top of the page has room for them.
-                if focus == .merchant, form.isNew { withAnimation(reduceMotion ? nil : .smooth) { page.scrollTo(EditorForm.Field.merchant, anchor: .top) } }
+                if focus == .merchant, form.isNew { withAnimation(motion) { page.scrollTo(EditorForm.Field.merchant, anchor: .top) } }
             }
             .onScrollGeometryChange(for: CGFloat.self, of: \.contentInsets.bottom) { old, new in
                 // The system only makes room for the cursor, not for the whole field.
-                if focus == .note, new > old { withAnimation(reduceMotion ? nil : .smooth) { page.scrollTo(EditorForm.Field.note) } }
+                if focus == .note, new > old { withAnimation(motion) { page.scrollTo(EditorForm.Field.note) } }
             }
             .onChange(of: form.canLearn) {
-                if form.canLearn { withAnimation(reduceMotion ? nil : .smooth) { page.scrollTo(Self.learnToggle) } }
+                if form.canLearn { withAnimation(motion) { page.scrollTo(Self.learnToggle) } }
             }
         }
         .safeAreaBar(edge: .bottom) { bar }
@@ -69,15 +68,14 @@ private struct EditorPage: View {
         .presentationDetents([.large])
         // A save that fails needs the form to come back to.
         .swipeToDismissBlocked(writing != nil || isChanged) { if writing == nil { isConfirmingClose = true } }
-        .sensoryFeedback(.success, trigger: saved)
-        .sensoryFeedback(.error, trigger: failed)
+        .feedback(for: outcomes)
         .onChange(of: form) { error = nil }
         .onAppear {
             if form.isNew { focus = .amount }
         }
         .task(id: form.merchant) {
             guard form.isNew else { return }
-            let text = form.merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+            let text = form.merchant.trimmed
             do {
                 try await Task.sleep(for: .milliseconds(150))
                 suggestions = try await app.request { try await $0.merchants(matching: text) }
@@ -85,7 +83,7 @@ private struct EditorPage: View {
         }
     }
 
-    private var motion: Animation { reduceMotion ? .easeOut(duration: 0.2) : .smooth }
+    private var motion: Animation? { reduceMotion ? nil : .smooth }
     private var isChanged: Bool { form.differs(from: opened) }
 
     private func close() {
@@ -110,8 +108,7 @@ private struct EditorPage: View {
             if !form.isNew {
                 Button("Delete spend", action: delete)
                     .buttonStyle(.text(.danger))
-                    .opacity(writing == .delete ? 0 : 1)
-                    .overlay { if writing == .delete { ProgressView() } }
+                    .spinner(writing == .delete)
                     .frame(maxWidth: .infinity)
                     .accessibilityLabel("Delete spend")
             }
@@ -144,7 +141,7 @@ private struct EditorPage: View {
                     form.pick($0)
                     focus = nil
                 }
-                .transition(.opacity)
+                .transition(.fade)
             }
             if form.draft.orderId != nil { EditorHint(text: "This spend will be linked to the order you picked in Review.") }
         }
@@ -155,7 +152,7 @@ private struct EditorPage: View {
             CategoryChips(selected: form.categoryId) { form.categoryId = $0 }
                 .sensoryFeedback(.selection, trigger: form.categoryId)
             if form.canLearn, let merchant = draft.txn?.merchant {
-                LearnToggle(merchant: merchant, isOn: $form.learn).id(Self.learnToggle).transition(.opacity)
+                LearnToggle(merchant: merchant, isOn: $form.learn).id(Self.learnToggle).transition(.fade)
             }
         }
     }
@@ -171,17 +168,16 @@ private struct EditorPage: View {
                     .fontWeight(.medium)
                     .foregroundStyle(.danger)
                     .fixedSize(horizontal: false, vertical: true)
-                    .transition(.opacity)
+                    .transition(.fade)
             }
             GlassEffectContainer(spacing: Spacing.small) {
                 HStack(spacing: Spacing.small) {
-                    if let focus { keyboardButton(focus) }
+                    if let focus { keyboardButton(focus).transition(.fade) }
                     Button(action: save) {
                         Text(title)
                             .textStyle(.body)
                             .fontWeight(.bold)
-                            .opacity(writing == .save ? 0 : 1)
-                            .overlay { if writing == .save { ProgressView() } }
+                            .spinner(writing == .save)
                             .frame(maxWidth: .infinity, minHeight: 36)
                     }
                     .buttonStyle(.glassProminent)
@@ -197,7 +193,7 @@ private struct EditorPage: View {
         .padding(.horizontal, Spacing.page)
         .padding(.vertical, Spacing.small)
         .animation(motion, value: focus)
-        .animation(.easeOut(duration: 0.2), value: error)
+        .animation(motion, value: error)
     }
 
     /// The number pad has no return key.
@@ -206,7 +202,7 @@ private struct EditorPage: View {
         return Button { focus = goesOn ? .merchant : nil } label: {
             Label(goesOn ? "Next field" : "Hide keyboard", systemImage: goesOn ? "arrow.down" : "keyboard.chevron.compact.down")
                 .labelStyle(.iconOnly)
-                .contentTransition(.symbolEffect(.replace))
+                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
                 .frame(width: 28, height: 36)
         }
         .buttonStyle(.glass)
@@ -240,7 +236,7 @@ private struct EditorPage: View {
         Task {
             do {
                 try await work()
-                saved += 1
+                outcomes.add(true)
                 app.closeEditor(draft)
             } catch is CancellationError {
                 writing = nil
@@ -253,9 +249,7 @@ private struct EditorPage: View {
 
     private func show(_ message: String) {
         error = message
-        failed += 1
-        var announcement = AttributedString(message)
-        announcement.accessibilitySpeechAnnouncementPriority = .high
-        AccessibilityNotification.Announcement(announcement).post()
+        outcomes.add(false)
+        announce(message)
     }
 }

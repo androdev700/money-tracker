@@ -21,7 +21,7 @@ struct ReceiptCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.3)
                 .foregroundStyle(txn.isCounted ? .ink : .onTint)
-                .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(txn.amountPaise)))
+                .rolls(to: Double(txn.amountPaise))
                 .padding(.top, Spacing.small)
             category.padding(.top, Spacing.page)
         }
@@ -30,7 +30,7 @@ struct ReceiptCard: View {
         .padding(.bottom, 40)
         .frame(maxWidth: .infinity)
         .background(isSpend && txn.categoryColor != nil ? Color.tint(txn.categoryColor) : .line, in: ReceiptPaper())
-        .animation(.smooth, value: txn)
+        .animation(.smooth.orFade(reduceMotion), value: txn)
     }
 
     @ViewBuilder private var category: some View {
@@ -51,7 +51,7 @@ struct ReceiptCard: View {
                         .opacity(isSaving ? 0 : 1)
                         .overlay { if isSaving { ProgressView() } }
                         // Most saves are over before a spinner would help.
-                        .animation(.easeOut(duration: 0.2).delay(isSaving ? 0.3 : 0), value: isSaving)
+                        .animation(.fade.delay(isSaving ? 0.3 : 0), value: isSaving)
                 }
             }
             .buttonStyle(.pill(.veil, isLarge: true))
@@ -62,7 +62,7 @@ struct ReceiptCard: View {
 
 /// A card whose bottom edge has bites taken out of it, like a torn-off receipt.
 struct ReceiptPaper: Shape {
-    static let biteRadius: CGFloat = 9
+    nonisolated static let biteRadius: CGFloat = 9
 
     nonisolated func path(in rect: CGRect) -> Path {
         let corners = RectangleCornerRadii(topLeading: Radius.card, topTrailing: Radius.card)

@@ -17,7 +17,7 @@ struct IconSheet: View {
                 .onSubmit { if let typed = Icons.emoji(in: text), !Icons.isTooLong(typed) { pick(typed) } }
                 .fieldBox()
             if let typed = Icons.emoji(in: text) {
-                if Icons.isTooLong(typed) { note("\(typed) can’t be used as an icon. Try another emoji.") } else { use(typed) }
+                if Icons.isTooLong(typed) { Note("\(typed) can’t be used as an icon. Try another emoji.", padding: 24) } else { use(typed) }
             } else {
                 suggestions
             }
@@ -37,18 +37,9 @@ struct IconSheet: View {
 
     @ViewBuilder private var suggestions: some View {
         let icons = Icons.matching(text)
-        if icons.isEmpty { note("No icon for “\(text)”. Type or paste an emoji instead.") }
+        if icons.isEmpty { Note("No icon for “\(text)”. Type or paste an emoji instead.", padding: 24) }
         grid("Drawings", icons.filter { Art(icon: $0.emoji) != nil }, width: 40)
         grid("Emoji", icons.filter { Art(icon: $0.emoji) == nil }, width: 44)
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .textStyle(.detail)
-            .foregroundStyle(.ink2)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
     }
 
     @ViewBuilder private func grid(_ title: String, _ icons: [(emoji: String, words: String)], width: CGFloat) -> some View {
@@ -66,7 +57,7 @@ struct IconSheet: View {
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.press)
-                        .accessibilityLabel(String(icon.words.prefix { $0 != " " }))
+                        .accessibilityLabel(icon.words)
                         .accessibilityAddTraits(isSelected ? .isSelected : [])
                     }
                 }

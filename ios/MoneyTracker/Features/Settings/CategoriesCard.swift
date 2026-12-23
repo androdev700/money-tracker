@@ -5,7 +5,7 @@ nonisolated enum CategoryName {
 
     /// What to save after `typed` was entered in the field, or nil when there is nothing to change.
     static func change(from name: String, typed: String) -> String? {
-        let new = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let new = typed.trimmed
         return new.isEmpty || new.lowercased() == name ? nil : new
     }
 
@@ -16,7 +16,6 @@ nonisolated enum CategoryName {
 struct CategoriesCard: View {
     let loadFailed: Bool
     @Environment(AppModel.self) private var app
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var outcomes = SaveOutcomes()
 
     var body: some View {
@@ -30,7 +29,6 @@ struct CategoriesCard: View {
                         CategoryRow(category: category) { outcomes.add($0) }.rowLine(category.id != app.categories.first?.id)
                     }
                 }
-                .animation(reduceMotion ? nil : .smooth, value: app.categories)
                 NewCategory { outcomes.add($0) }
             }
         }
@@ -210,7 +208,7 @@ private struct NewCategory: View {
 
     private func add() {
         guard !isSaving else { return }
-        let new = name.trimmingCharacters(in: .whitespacesAndNewlines), icon = icon, colour = colour
+        let new = name.trimmed, icon = icon, colour = colour
         guard !CategoryName.isTooLong(new) else {
             problem = CategoryName.tooLong
             onSaved(false)

@@ -28,7 +28,6 @@ nonisolated enum Radius {
     static let card: CGFloat = 28
     static let smallCard: CGFloat = 24
     static let input: CGFloat = 18
-    static let sheet: CGFloat = 32
     static let skeleton: CGFloat = 12
     /// Of a tile's side.
     static let tileShare: CGFloat = 0.36

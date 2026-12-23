@@ -1,6 +1,7 @@
 nonisolated extension Txn {
     /// Whether it is in the totals: "Not spend" and duplicates are not.
     var isCounted: Bool { kind != .excluded && duplicateOf == nil }
+    var isWaitingForReview: Bool { needsReview && isCounted }
     /// Refunds are below zero.
     var signedPaise: Int { kind == .refund ? -amountPaise : amountPaise }
     /// "2026-10-14"

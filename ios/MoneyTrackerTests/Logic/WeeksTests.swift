@@ -72,18 +72,6 @@ struct WeeksTests {
         #expect(Weeks.day(in: [], nearest: 3, byDay: []) == nil)
     }
 
-    @Test func pageLeadsToTheWeeksBesideIt() {
-        let summary = LogicSamples.summary(byDay: [on("02", 500), on("14", 100)])
-        let last = WeekPage(summary: summary, day: "2026-10-14", today: today)
-        #expect(last.days.last?.date == today)
-        #expect(last.slot == 6)
-        #expect(last.previousDay == "2026-10-02")
-        #expect(last.nextDay == nil)
-        let first = WeekPage(summary: summary, day: "2026-10-02", today: today)
-        #expect(first.previousDay == nil)
-        #expect(first.nextDay == today)
-    }
-
     @Test func rangeStaysInsideTheMonth() {
         let october = Weeks.of("2026-10", today: today)
         #expect(Weeks.range(october[0]) == "1 – 7 Oct")

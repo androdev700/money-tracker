@@ -79,7 +79,7 @@ and Undo of a category change, now one server request that also restores the "gu
 - [x] Demo data script
 - [x] Connect screen, shared components
 - [x] Home, Spending, Activity, Review, Settings, Receipt, Editor
-- [ ] Tabs, links, offline banner, motion, haptics, accessibility
-- [ ] UI test, screenshots in light and dark, large text, small iPhone
+- [x] Tabs, links, offline banner, motion, haptics, accessibility
+- [x] UI test, screenshots in light and dark, large text, small iPhone
 - [ ] Review against the plan, then show it before pushing
 - [ ] On the iPhone: signing, Tailscale, haptics, smoothness

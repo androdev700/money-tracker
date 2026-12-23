@@ -11,6 +11,8 @@ nonisolated struct ReviewPage: Equatable, Sendable {
     var spends: [Txn] = []
     var orders: [Order] = []
     var emails: [EmailSummary] = []
+
+    var items: [ReviewItem] { spends.map { .spend($0.id) } + orders.map { .order($0.id) } + emails.map { .email($0.id) } }
 }
 
 /// What Review shows. An answer takes its card away at once; the card comes back if saving fails.
@@ -31,8 +33,7 @@ final class ReviewQueue {
     /// By order. Missing while nobody knows.
     private(set) var candidates: [Int: [Candidate]] = [:]
     private(set) var loadFailed = false
-    private(set) var saves = 0
-    private(set) var failures = 0
+    private(set) var outcomes = SaveOutcomes()
 
     var isLoaded: Bool { page != nil }
     var isSaving: Bool { answers.values.contains { if case .saving = $0 { true } else { false } } }
@@ -122,7 +123,7 @@ final class ReviewQueue {
         failed.remove(item)
         Task {
             let isSaved = await write()
-            if isSaved { saves += 1 } else { failures += 1 }
+            outcomes.add(isSaved)
             if isSaved || isDeleted(item, in: app) {
                 answers[item] = .saved(version: app.version)
             } else {

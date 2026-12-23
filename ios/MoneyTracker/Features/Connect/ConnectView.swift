@@ -36,7 +36,7 @@ struct ConnectView: View {
                             Label(problem, systemImage: "exclamationmark.circle.fill")
                                 .textStyle(.detail)
                                 .foregroundStyle(.danger)
-                                .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -8)))
+                                .transition(reduceMotion ? .fade : .opacity.combined(with: .offset(y: -8)))
                         }
                     }
                     .id("field")
@@ -71,12 +71,12 @@ struct ConnectView: View {
         .interactiveDismissDisabled(attempt != nil)
         .onAppear {
             if let url = app.serverURL, typed.isEmpty { typed = (try? ServerAddress(url.absoluteString))?.text ?? "" }
-            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .pop) { hasAppeared = true }
+            withAnimation(.pop.orFade(reduceMotion)) { hasAppeared = true }
         }
         .onDisappear { attempt?.cancel() }
     }
 
-    private var motion: Animation { reduceMotion ? .easeInOut(duration: 0.2) : .glide }
+    private var motion: Animation? { reduceMotion ? nil : .glide }
 
     private var drawing: some View {
         let isSmall = textSize.isAccessibilitySize || isTyping
@@ -101,6 +101,8 @@ struct ConnectView: View {
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
             .submitLabel(.go)
+            // With a prompt, the title isn't read out.
+            .accessibilityLabel("Server name")
             .focused($isTyping)
             .onSubmit(connect)
             .onChange(of: typed) { withAnimation(motion) { problem = nil } }
@@ -116,8 +118,8 @@ struct ConnectView: View {
             Text("Connect")
                 .textStyle(.body)
                 .fontWeight(.semibold)
-                .opacity(attempt == nil ? 1 : 0)
-                .overlay { if attempt != nil { ProgressView().tint(.onAccent) } }
+                .spinner(attempt != nil)
+                .tint(.onAccent)
                 .foregroundStyle(.onAccent)
                 .frame(maxWidth: .infinity)
         }
@@ -139,7 +141,7 @@ struct ConnectView: View {
                 try await check(address)
                 try Task.checkCancellation()
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth) { app.connect(to: address.url) }
+                withAnimation(.smooth.orFade(reduceMotion)) { app.connect(to: address.url) }
                 if isSheet { dismiss() }
             } catch is CancellationError {
             } catch {
@@ -151,8 +153,6 @@ struct ConnectView: View {
     private func show(_ message: String) {
         UINotificationFeedbackGenerator().notificationOccurred(.error)
         withAnimation(motion) { problem = message }
-        var announcement = AttributedString(message)
-        announcement.accessibilitySpeechAnnouncementPriority = .high
-        AccessibilityNotification.Announcement(announcement).post()
+        announce(message)
     }
 }

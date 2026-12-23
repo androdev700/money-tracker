@@ -89,6 +89,11 @@ struct TextButtonStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// Swaps a button's words for a spinner, at the same size.
+    func spinner(_ isShown: Bool) -> some View { opacity(isShown ? 0 : 1).overlay { if isShown { ProgressView() } } }
+}
+
 /// Buttons side by side, or under each other when their words don't fit. Give them `fillsWidth: true`.
 struct ButtonRow<Content: View>: View {
     @ViewBuilder let content: Content

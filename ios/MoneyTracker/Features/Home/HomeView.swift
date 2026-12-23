@@ -26,6 +26,7 @@ struct HomeView: View {
             .padding(.horizontal, Spacing.page)
             .padding(.top, Spacing.small)
             .padding(.bottom, Spacing.section)
+            .animation(reduceMotion ? nil : .smooth, value: app.status?.waiting)
         }
         .onGeometryChange(for: Bool.self) { $0.size.width < 360 } action: { isNarrow = $0 }
         .refreshable { await app.refreshAndWait() }
@@ -36,7 +37,6 @@ struct HomeView: View {
                 Button("Settings", systemImage: "gearshape", action: app.showSettings)
             }
         }
-        .sensoryFeedback(.selection, trigger: app.month) { _, _ in app.tab == .home }
         .task(id: Load(month: app.month, version: app.version)) { await load() }
     }
 
@@ -73,16 +73,16 @@ struct HomeView: View {
                     .accessibilityLabel("See all activity")
             }
             if content.hasFailed(app.month) {
-                note("Couldn’t load recent activity.")
+                Note("Couldn’t load recent activity.")
             } else if let page = content.page {
                 if let recent = page.recent {
                     if recent.isEmpty {
-                        note(page.month == app.currentMonth ? "No spends yet this month." : "No spends in \(Labels.monthName(page.month)).")
+                        Note(page.month == app.currentMonth ? "No spends yet this month." : "No spends in \(Labels.monthName(page.month)).")
                     } else {
                         SpendRows(txns: recent, showsDay: true, risesIn: true)
                     }
                 } else {
-                    note("Couldn’t load recent activity.")
+                    Note("Couldn’t load recent activity.")
                 }
             } else {
                 // The cards above already say "Loading".
@@ -91,22 +91,13 @@ struct HomeView: View {
         }
     }
 
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .textStyle(.detail)
-            .foregroundStyle(.muted)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 40)
-    }
-
     private func load() async {
         let month = app.month, server = app.serverURL
         async let summaryReply = try? app.request { try await $0.summary(month: month) }
         async let recentReply = try? app.request { try await $0.transactions(TxnFilter(month: month, limit: Self.recentCount)) }
         let (summary, recent) = await (summaryReply, recentReply)
         guard !Task.isCancelled, app.serverURL == server else { return }
-        withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .smooth) {
+        withAnimation(.smooth.orFade(reduceMotion)) {
             content.receive(month, summary: summary, recent: recent)
         }
     }

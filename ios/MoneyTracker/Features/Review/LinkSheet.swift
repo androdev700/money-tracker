@@ -11,7 +11,7 @@ struct LinkSheet: View {
     var body: some View {
         SheetPage("Which spend paid for it?") {
             if let candidates = queue.candidates[order.id] {
-                if candidates.isEmpty { note("No spend of \(Money.rupees(order.totalPaise)) within a week of this order.") }
+                if candidates.isEmpty { Note("No spend of \(Money.rupees(order.totalPaise)) within a week of this order.", padding: 24) }
                 VStack(spacing: Spacing.tight) {
                     ForEach(candidates) { candidate in
                         OptionRow("\(candidate.title) · \(Money.rupees(candidate.amountPaise))", detail: detail(candidate)) {
@@ -25,7 +25,7 @@ struct LinkSheet: View {
             } else if loadFailed {
                 LoadFailed()
             } else {
-                note("Looking…")
+                Note("Looking…", padding: 24)
             }
         }
         .task(id: app.version) {
@@ -36,15 +36,6 @@ struct LinkSheet: View {
                 loadFailed = true
             }
         }
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .textStyle(.detail)
-            .foregroundStyle(.muted)
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 24)
     }
 
     private func detail(_ candidate: Candidate) -> String {
