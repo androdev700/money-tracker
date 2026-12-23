@@ -40,6 +40,7 @@ struct MonthPill: View {
 struct MonthSheet: View {
     let selected: String?
     var allowsAll = false
+    var title = "Month"
     let onPick: (String?) -> Void
 
     @State private var totals: [String: Int] = [:]
@@ -53,7 +54,7 @@ struct MonthSheet: View {
     private var firstYear: Int { min(year, ([app.currentMonth] + totals.keys).map(Self.year).min()!) }
 
     var body: some View {
-        SheetPage("Month", height: allowsAll ? 520 : 440) {
+        SheetPage(title, height: allowsAll ? 520 : 440) {
             if allowsAll {
                 OptionRow("All time", detail: "Every month", isSelected: selected == nil) { pick(nil) }
                     .background(.sunken, in: .rect(cornerRadius: Radius.input))
