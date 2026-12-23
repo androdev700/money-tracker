@@ -77,7 +77,7 @@ and Undo of a category change, now one server request that also restores the "gu
 - [x] Logic ported with its tests
 - [x] Drawings generated from the web components, app icon
 - [x] Demo data script
-- [ ] Connect screen, shared components
+- [x] Connect screen, shared components
 - [ ] Home, Spending, Activity, Review, Settings, Receipt, Editor
 - [ ] Tabs, links, offline banner, motion, haptics, accessibility
 - [ ] UI test, screenshots in light and dark, large text, small iPhone

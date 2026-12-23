@@ -9,12 +9,18 @@ struct TabStack<Root: View>: View {
 
     var body: some View {
         NavigationStack(path: Binding { app.paths[tab] ?? [] } set: { app.paths[tab] = $0 }) {
-            root.navigationDestination(for: Screen.self) { screen in
-                switch screen {
-                case .receipt(let id): ReceiptView(id: id).navigationTransition(.zoom(sourceID: ReceiptRow(id: id, list: app.receiptList), in: receipts))
-                case .settings: SettingsView()
+            root
+                .containerBackground(.bg, for: .navigation)
+                .navigationDestination(for: Screen.self) { screen in
+                    switch screen {
+                    case .receipt(let id):
+                        ReceiptView(id: id)
+                            .containerBackground(.bg, for: .navigation)
+                            .navigationTransition(.zoom(sourceID: ReceiptRow(id: id, list: app.receiptList), in: receipts))
+                    case .settings:
+                        SettingsView().containerBackground(.bg, for: .navigation)
+                    }
                 }
-            }
         }
         .environment(\.receiptNamespace, receipts)
     }
