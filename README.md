@@ -72,6 +72,31 @@ Orders never create or change amounts. An order with no matching payment waits i
 - In System Settings → Energy, turn on *Prevent automatic sleeping* and *Start up automatically after a power failure*.
 - Turn on automatic login (Users & Groups). The service is a user LaunchAgent, so it starts when you log in.
 
+## Put the app on an iPhone
+
+`ios/` is a native app with the same features as the web app. You need an iPhone on iOS 27, a cable for the first time, a free Apple account, and a Mac with this repo and Xcode 27 or later (from the App Store).
+
+1. **Sign in to Xcode.** In Xcode → Settings → **Apple Accounts**, add your Apple account and select it. Then click **Manage Certificates** and **+**, and choose **Apple Development**.
+2. **Find your team id.** A free account has one too: Xcode calls it your Personal Team. Run this and copy the 10 characters after `OU=`:
+   ```bash
+   security find-certificate -c "Apple Development" -p | openssl x509 -noout -subject
+   ```
+3. **Fill in your settings:**
+   ```bash
+   cp ios/Config/Local.xcconfig.example ios/Config/Local.xcconfig   # git ignores the copy
+   open -e ios/Config/Local.xcconfig
+   ```
+   - `DEVELOPMENT_TEAM`: your team id.
+   - `BUNDLE_ID`: a name nobody else uses, like `com.yourname.MoneyTracker`.
+
+   Don't choose a team in Xcode's **Signing & Capabilities** screen. That writes it into the project file, which git tracks.
+4. **Connect the iPhone.** Plug it in and tap **Trust**. Open `ios/MoneyTracker.xcodeproj` and choose your iPhone in the menu at the top of the window. If it isn't there, choose **Manage Devices…** and pair it. If Xcode offers to **Get** iOS, let it.
+5. **Turn on Developer Mode** on the iPhone, under Settings → Privacy & Security. It only appears after the iPhone has been connected to Xcode. The iPhone restarts and asks you to confirm.
+6. **Run it** with the ▶ button. If the iPhone won't open the app, go to Settings → General → **VPN & Device Management**, tap your developer certificate and trust it. Then press ▶ again.
+7. **Connect to your server.** With Tailscale connected on the iPhone, type the mini's name: `<mini-name>.<tailnet>.ts.net`. The app remembers it.
+
+With a free account the app stops opening after 7 days. Run it from Xcode again to get 7 more. Nothing is lost, because your data is on the mini.
+
 ## Day to day
 
 | Task | How |
@@ -91,6 +116,7 @@ npm run dev:server   # API on :4100 (reads .env)
 npm run dev:web      # Vite on :5173, proxies /api
 npm test             # parsers, pipeline, API, LLM fallback
 npm run typecheck
+scripts/test-ios.sh  # iPhone app: unit and UI tests on a simulator, with demo data (needs Xcode)
 ```
 
 **When a bank email doesn't parse:**

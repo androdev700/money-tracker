@@ -1,20 +1,17 @@
 import XCTest
 
-final class SmokeTests: XCTestCase {
-    @MainActor
+final class SmokeTests: UITestCase {
     func testAddOpensTheEditorAndKeepsTheCurrentTab() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-serverURL", "http://localhost:4100"]
-        app.launch()
+        launch()
 
         app.tabBars.buttons["Spending"].tap()
-        XCTAssertTrue(app.navigationBars["Spending"].waitForExistence(timeout: 5))
+        assertAppears(app.navigationBars["Spending"])
 
         app.tabBars.buttons["Add"].tap()
-        XCTAssertTrue(app.navigationBars["Add spend"].waitForExistence(timeout: 5))
+        assertAppears(app.navigationBars["Add spend"])
 
         app.buttons["Close"].tap()
-        XCTAssertTrue(app.navigationBars["Add spend"].waitForNonExistence(timeout: 5))
+        assertDisappears(app.navigationBars["Add spend"])
         XCTAssertTrue(app.navigationBars["Spending"].exists)
         XCTAssertTrue(app.tabBars.buttons["Spending"].isSelected)
     }
